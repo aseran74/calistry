@@ -3,11 +3,12 @@
 class ApiConfig {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://swd7siw3.eu-central.insforge.app',
+    defaultValue: 'https://f7s8x5nh.eu-central.insforge.app',
   );
   static const String anonKey = String.fromEnvironment(
     'API_ANON_KEY',
-    defaultValue: '',
+    defaultValue:
+        'anon_39358946500b14c16e193ff308b2eab31a157a04b93602fab8b4ef726190397a',
   );
   static const String authCallbackScheme = String.fromEnvironment(
     'AUTH_CALLBACK_SCHEME',
@@ -19,6 +20,6 @@ class ApiConfig {
   /// [appWebBaseUrl]/teachers/[id] para iniciar sesión y solicitar ser alumno.
   static const String appWebBaseUrl = String.fromEnvironment(
     'APP_WEB_BASE_URL',
-    defaultValue: 'https://swd7siw3.eu-central.insforge.app',
+    defaultValue: 'https://calistry.vercel.app',
   );
 }
