@@ -64,7 +64,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final sessionUser = auth.session?.user;
 
     return Scaffold(
+      backgroundColor: const Color(0xFF070807),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF070807),
         title: const Text('Perfil'),
         actions: [
           IconButton(

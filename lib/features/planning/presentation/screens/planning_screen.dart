@@ -34,12 +34,14 @@ class _PlanningScreenState extends ConsumerState<PlanningScreen>
     final slotsAsync = ref.watch(planningSlotsProvider);
 
     return Scaffold(
+      backgroundColor: const Color(0xFF070807),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showPlanRoutineDialog(context, ref),
         icon: const Icon(Icons.event_repeat),
         label: const Text('Horario semanal'),
       ),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF070807),
         title: const Text('Planning'),
         bottom: TabBar(
           controller: _tabController,

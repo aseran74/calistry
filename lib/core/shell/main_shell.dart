@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:calistenia_app/core/shell/student_shell_layout.dart';
+import 'package:calistenia_app/core/theme/clay.dart';
 import 'package:calistenia_app/core/theme/theme.dart';
+import 'package:calistenia_app/features/auth/presentation/providers/auth_controller.dart';
 
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   const MainShell({
     super.key,
     required this.navigationShell,
@@ -48,30 +51,28 @@ class MainShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final useBottom = StudentShellLayout.useBottomNavigationBar(context);
+    final auth = ref.watch(authControllerProvider);
+    final email = auth.session?.user.email ?? '';
+    final displayName =
+        email.contains('@') ? email.split('@').first : (email.isEmpty ? 'atleta' : email);
 
     if (useBottom) {
       return Scaffold(
+        backgroundColor: Clay.canvas,
         body: navigationShell,
         bottomNavigationBar: SafeArea(
           minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
           child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: theme.colorScheme.outlineVariant),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.28),
-                  blurRadius: 28,
-                  offset: const Offset(0, 16),
-                ),
-              ],
+            decoration: Clay.panelDecoration(
+              color: Clay.panelRaised,
+              radius: Clay.radiusXl,
+              glow: true,
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(Clay.radiusXl),
               child: NavigationBar(
                 selectedIndex: navigationShell.currentIndex,
                 backgroundColor: Colors.transparent,
@@ -94,15 +95,15 @@ class MainShell extends StatelessWidget {
       );
     }
 
-    // Web ancho: sidebar + contenido
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: Clay.canvas,
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _WebStudentSidebar(
             selectedIndex: navigationShell.currentIndex,
             items: _navItems,
+            displayName: displayName,
             onDestinationSelected: _goBranch,
           ),
           Expanded(
@@ -112,7 +113,7 @@ class MainShell extends StatelessWidget {
                 border: Border(
                   left: BorderSide(
                     color: theme.colorScheme.outlineVariant
-                        .withValues(alpha: 0.35),
+                        .withValues(alpha: 0.28),
                   ),
                 ),
               ),
@@ -140,11 +141,13 @@ class _WebStudentSidebar extends StatelessWidget {
   const _WebStudentSidebar({
     required this.selectedIndex,
     required this.items,
+    required this.displayName,
     required this.onDestinationSelected,
   });
 
   final int selectedIndex;
   final List<_NavItemData> items;
+  final String displayName;
   final ValueChanged<int> onDestinationSelected;
 
   @override
@@ -153,90 +156,102 @@ class _WebStudentSidebar extends StatelessWidget {
     final cs = theme.colorScheme;
 
     return Material(
-      color: cs.surface,
+      color: Clay.panelSoft,
       child: SafeArea(
         right: false,
         child: SizedBox(
-          width: 272,
+          width: 286,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(22, 24, 20, 20),
+                padding: const EdgeInsets.fromLTRB(20, 22, 18, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                cs.primary,
-                                cs.primary.withValues(alpha: 0.72),
+                    Image.asset(
+                      Clay.logoAsset,
+                      height: 42,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                      errorBuilder: (_, __, ___) => Text(
+                        'calistry.',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: cs.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    ClayCard(
+                      padding: const EdgeInsets.all(14),
+                      radius: Clay.radiusMd,
+                      color: Clay.panelRaised,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                colors: [
+                                  cs.primary.withValues(alpha: 0.35),
+                                  Clay.panel,
+                                ],
+                              ),
+                              border: Border.all(
+                                color: cs.primary.withValues(alpha: 0.35),
+                              ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Image.asset(
+                              Clay.mascotAsset,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Icon(
+                                Icons.person_rounded,
+                                color: cs.primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Hola, $displayName',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  'Tu espacio de entrenamiento',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
                               ],
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: cs.primary.withValues(alpha: 0.25),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
                           ),
-                          child: Icon(
-                            Icons.fitness_center_rounded,
-                            color: cs.onPrimary,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Calistry',
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.5,
-                                ),
-                              ),
-                              Text(
-                                'Panel web',
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  color: cs.onSurfaceVariant,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: cs.outlineVariant.withValues(alpha: 0.6),
-              ),
               Expanded(
                 child: ListView.builder(
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   itemCount: items.length,
                   itemBuilder: (context, index) {
                     final item = items[index];
                     final selected = selectedIndex == index;
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.only(bottom: 6),
                       child: _SidebarNavTile(
                         label: item.label,
                         icon: item.icon,
@@ -249,24 +264,46 @@ class _WebStudentSidebar extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.language_rounded,
-                      size: 16,
-                      color: cs.onSurfaceVariant.withValues(alpha: 0.7),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      kIsWeb ? 'Vista escritorio' : 'App',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: cs.onSurfaceVariant,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+                child: ClayCard(
+                  padding: const EdgeInsets.all(16),
+                  radius: Clay.radiusMd,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      cs.primary.withValues(alpha: 0.22),
+                      Clay.panelRaised,
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Consistencia > intensidad',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      Text(
+                        'Entra, entrena y marca el día. El progreso aparece solo.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
                 ),
               ),
+              if (kIsWeb)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+                  child: Text(
+                    'Vista escritorio',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: cs.onSurfaceVariant.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -303,9 +340,9 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
     final cs = theme.colorScheme;
 
     final bg = widget.selected
-        ? cs.primary.withValues(alpha: 0.14)
+        ? cs.primary.withValues(alpha: 0.16)
         : _hover
-            ? cs.onSurface.withValues(alpha: 0.06)
+            ? Colors.white.withValues(alpha: 0.04)
             : Colors.transparent;
 
     final fg = widget.selected ? cs.primary : cs.onSurface;
@@ -315,40 +352,63 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       cursor: SystemMouseCursors.click,
-      child: Material(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(12),
-          hoverColor: cs.onSurface.withValues(alpha: 0.06),
-          splashColor: cs.primary.withValues(alpha: 0.12),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Row(
-              children: [
-                Icon(iconData, size: 22, color: fg),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    widget.label,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: fg,
-                      fontWeight:
-                          widget.selected ? FontWeight.w700 : FontWeight.w500,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(18),
+          border: widget.selected
+              ? Border.all(color: cs.primary.withValues(alpha: 0.28))
+              : null,
+          boxShadow: widget.selected
+              ? [
+                  BoxShadow(
+                    color: cs.primary.withValues(alpha: 0.12),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Row(
+                children: [
+                  Icon(iconData, size: 22, color: fg),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: fg,
+                        fontWeight:
+                            widget.selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
                     ),
                   ),
-                ),
-                if (widget.selected)
-                  Container(
-                    width: 4,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: cs.primary,
-                      borderRadius: BorderRadius.circular(2),
+                  if (widget.selected)
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: cs.primary,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: cs.primary.withValues(alpha: 0.45),
+                            blurRadius: 8,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

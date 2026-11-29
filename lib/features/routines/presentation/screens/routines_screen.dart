@@ -61,7 +61,9 @@ class _RoutinesScreenState extends ConsumerState<RoutinesScreen> {
         tab == 'explore' ? exploreRoutinesAsync : mineRoutinesAsync;
 
     return Scaffold(
+      backgroundColor: const Color(0xFF070807),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF070807),
         title: const Text('Rutinas'),
         actions: [
           IconButton(

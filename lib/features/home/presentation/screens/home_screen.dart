@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:calistenia_app/core/router/student_shell_routes.dart';
 import 'package:calistenia_app/core/widgets/app_pitch_steps_panel.dart';
 import 'package:calistenia_app/core/shell/student_shell_layout.dart';
+import 'package:calistenia_app/core/theme/clay.dart';
 import 'package:calistenia_app/core/api/api_providers.dart';
 import 'package:calistenia_app/features/auth/presentation/providers/auth_controller.dart';
 import 'package:calistenia_app/features/exercises/presentation/widgets/exercise_card.dart';
@@ -75,9 +76,33 @@ class HomeScreen extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     final isWebWide = width >= 1000;
 
+    final useBottom = StudentShellLayout.useBottomNavigationBar(context);
+    final email = auth.session?.user.email ?? '';
+    final displayName = email.contains('@')
+        ? email.split('@').first
+        : (email.isEmpty ? 'atleta' : email);
+
     return Scaffold(
+      backgroundColor: Clay.canvas,
       appBar: AppBar(
-        title: const Text('Calistry'),
+        backgroundColor: Clay.canvas,
+        title: useBottom
+            ? Image.asset(
+                Clay.logoAsset,
+                height: 30,
+                fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Text('calistry.'),
+              )
+            : Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Dashboard',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+        centerTitle: useBottom,
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
@@ -120,7 +145,13 @@ class HomeScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _buildHero(context, ref, progressAsync, statsAsync),
+                              _buildHero(
+                                context,
+                                ref,
+                                progressAsync,
+                                statsAsync,
+                                displayName: displayName,
+                              ),
                               const SizedBox(height: 24),
                               _ContinuarEntrenamiento(
                                 onTap: () => context.go(StudentShellRoutes.routines),
@@ -162,7 +193,13 @@ class HomeScreen extends ConsumerWidget {
                   : Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildHero(context, ref, progressAsync, statsAsync),
+                        _buildHero(
+                          context,
+                          ref,
+                          progressAsync,
+                          statsAsync,
+                          displayName: displayName,
+                        ),
                         const SizedBox(height: 18),
                         const AppPitchStepsPanel(),
                         const SizedBox(height: 18),
@@ -196,11 +233,13 @@ class HomeScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     AsyncValue<List<dynamic>> progressAsync,
-    AsyncValue<Map<String, dynamic>> statsAsync,
-  ) {
+    AsyncValue<Map<String, dynamic>> statsAsync, {
+    required String displayName,
+  }) {
     return progressAsync.when(
       loading: () => _HeroPanel(
         saludo: _saludo(),
+        displayName: displayName,
         totalSemana: 0,
         totalSesiones: 0,
         tiempoTotal: '0 min',
@@ -208,6 +247,7 @@ class HomeScreen extends ConsumerWidget {
       ),
       error: (_, __) => _HeroPanel(
         saludo: _saludo(),
+        displayName: displayName,
         totalSemana: 0,
         totalSesiones: 0,
         tiempoTotal: '0 min',
@@ -224,6 +264,7 @@ class HomeScreen extends ConsumerWidget {
         return statsAsync.when(
           loading: () => _HeroPanel(
             saludo: _saludo(),
+            displayName: displayName,
             totalSemana: totalSemana,
             totalSesiones: totalSemana,
             tiempoTotal: '0 min',
@@ -231,6 +272,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           error: (_, __) => _HeroPanel(
             saludo: _saludo(),
+            displayName: displayName,
             totalSemana: totalSemana,
             totalSesiones: totalSemana,
             tiempoTotal: '0 min',
@@ -242,6 +284,7 @@ class HomeScreen extends ConsumerWidget {
             final rachaActual = stats['racha_actual'] as int? ?? 0;
             return _HeroPanel(
               saludo: _saludo(),
+              displayName: displayName,
               totalSemana: totalSemana,
               totalSesiones: totalSesiones,
               tiempoTotal: _formatDuration(tiempoTotalSegundos),
@@ -270,7 +313,7 @@ class HomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         assignedRoutinesAsync.when(
-          loading: () => const _InfoPanel(
+          loading: () => _InfoPanel(
             icon: Icons.assignment_outlined,
             title: 'Cargando rutinas asignadas',
             subtitle: 'Buscando sesiones enviadas por tus profesores.',
@@ -278,7 +321,7 @@ class HomeScreen extends ConsumerWidget {
           error: (_, __) => const SizedBox.shrink(),
           data: (assigned) {
             if (assigned.isEmpty) {
-              return const _InfoPanel(
+              return _InfoPanel(
                 icon: Icons.assignment_outlined,
                 title: 'Aún no tienes rutinas asignadas',
                 subtitle: 'Cuando un profesor te envíe una rutina aparecerá aquí.',
@@ -288,7 +331,7 @@ class HomeScreen extends ConsumerWidget {
               (it) => AssignedRoutineSummaryCard.parseRoutine(it) != null,
             );
             if (!anyVisible) {
-              return const _InfoPanel(
+              return _InfoPanel(
                 icon: Icons.assignment_outlined,
                 title: 'Rutina asignada no accesible',
                 subtitle: 'Hay asignaciones pero no se pudieron cargar las rutinas.',
@@ -413,7 +456,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           data: (exercises) {
             if (exercises.isEmpty) {
-              return const _InfoPanel(
+              return _InfoPanel(
                 icon: Icons.fitness_center,
                 title: 'No hay ejercicios destacados',
                 subtitle: 'Cuando cargues más contenido aparecerán aquí.',
@@ -596,80 +639,68 @@ class _ContinuarEntrenamiento extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.colorScheme.primary.withValues(alpha: 0.22),
-            theme.colorScheme.surface,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: theme.colorScheme.primary.withValues(alpha: 0.22),
-        ),
+    return ClayCard(
+      onTap: onTap,
+      glow: true,
+      padding: const EdgeInsets.all(20),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          theme.colorScheme.primary.withValues(alpha: 0.24),
+          Clay.panelRaised,
+        ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(24),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
+      child: Row(
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withValues(alpha: 0.16),
+              shape: BoxShape.circle,
+              boxShadow: Clay.elevation(blur: 16, y: 6, glow: 0.18),
+            ),
+            child: Icon(
+              Icons.play_arrow_rounded,
+              size: 34,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.play_arrow_rounded,
-                    size: 34,
-                    color: theme.colorScheme.primary,
+                Text(
+                  'Continuar entrenamiento',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Continuar entrenamiento',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Abre una rutina, entra en ritmo y sigue empujando tu progreso.',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 20,
-                    color: theme.colorScheme.onSurface,
-                  ),
+                const SizedBox(height: 6),
+                Text(
+                  'Abre una rutina, entra en ritmo y sigue empujando tu progreso.',
+                  style: theme.textTheme.bodySmall,
                 ),
               ],
             ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: Clay.panel,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.arrow_forward_rounded,
+              size: 20,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -678,6 +709,7 @@ class _ContinuarEntrenamiento extends StatelessWidget {
 class _HeroPanel extends StatelessWidget {
   const _HeroPanel({
     required this.saludo,
+    required this.displayName,
     required this.totalSemana,
     required this.totalSesiones,
     required this.tiempoTotal,
@@ -685,6 +717,7 @@ class _HeroPanel extends StatelessWidget {
   });
 
   final String saludo;
+  final String displayName;
   final int totalSemana;
   final int totalSesiones;
   final String tiempoTotal;
@@ -693,63 +726,113 @@ class _HeroPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final showMascot = width >= 720;
 
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            theme.colorScheme.primary.withValues(alpha: 0.24),
-            theme.colorScheme.surface,
-            const Color(0xFF101010),
+    return ClayCard(
+      padding: EdgeInsets.zero,
+      radius: Clay.radiusXl,
+      glow: true,
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          theme.colorScheme.primary.withValues(alpha: 0.28),
+          Clay.panelRaised,
+          const Color(0xFF0C100D),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(22, 22, 12, 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(Clay.radiusPill),
+                        ),
+                        child: Text(
+                          '$saludo, $displayName',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Hoy toca construir una versión más fuerte de ti.',
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          height: 1.05,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Controla tu ritmo, vuelve a tus rutinas y mantén la consistencia visible cada semana.',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+                if (showMascot) ...[
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 148,
+                    height: 148,
+                    child: Image.asset(
+                      Clay.mascotAsset,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                _MiniStat(
+                  label: 'Esta semana',
+                  value: '$totalSemana',
+                  accent: Clay.lime,
+                  icon: Icons.local_fire_department_rounded,
+                ),
+                _MiniStat(
+                  label: 'Total sesiones',
+                  value: '$totalSesiones',
+                  accent: Clay.peach,
+                  icon: Icons.fitness_center_rounded,
+                ),
+                _MiniStat(
+                  label: 'Tiempo total',
+                  value: tiempoTotal,
+                  accent: Clay.cream,
+                  icon: Icons.timer_outlined,
+                ),
+                _MiniStat(
+                  label: 'Racha actual',
+                  value: '$rachaActual días',
+                  accent: Clay.mint,
+                  icon: Icons.bolt_rounded,
+                ),
+              ],
+            ),
           ],
         ),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              saludo,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Hoy toca construir una versión más fuerte de ti.',
-            style: theme.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-              height: 1.05,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Controla tu ritmo, vuelve a tus rutinas y mantén la consistencia visible cada semana.',
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 20),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              _MiniStat(label: 'Esta semana', value: '$totalSemana'),
-              _MiniStat(label: 'Total sesiones', value: '$totalSesiones'),
-              _MiniStat(label: 'Tiempo total', value: tiempoTotal),
-              _MiniStat(label: 'Racha actual', value: '$rachaActual días'),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -804,26 +887,42 @@ class _SectionHeader extends StatelessWidget {
 }
 
 class _MiniStat extends StatelessWidget {
-  const _MiniStat({required this.label, required this.value});
+  const _MiniStat({
+    required this.label,
+    required this.value,
+    required this.accent,
+    required this.icon,
+  });
 
   final String label;
   final String value;
+  final Color accent;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Container(
-      width: 145,
+      width: 156,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+      decoration: Clay.panelDecoration(
+        color: Clay.panelSoft.withValues(alpha: 0.88),
+        radius: Clay.radiusMd,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 18, color: accent),
+          ),
+          const SizedBox(height: 12),
           Text(
             value,
             style: theme.textTheme.titleLarge?.copyWith(
@@ -856,41 +955,39 @@ class _InfoPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: theme.colorScheme.primary),
+    return ClayCard(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(16),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
+            child: Icon(icon, color: theme.colorScheme.primary),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1134,35 +1231,33 @@ class _ProgresoSemanalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: _ProgressMetric(
-                icon: Icons.today_rounded,
-                label: 'Esta semana',
-                value: '$sesionesSemana',
-              ),
+    return ClayCard(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: _ProgressMetric(
+              icon: Icons.today_rounded,
+              label: 'Esta semana',
+              value: '$sesionesSemana',
             ),
-            Expanded(
-              child: _ProgressMetric(
-                icon: Icons.fitness_center_rounded,
-                label: 'Total',
-                value: '$totalSesiones',
-              ),
+          ),
+          Expanded(
+            child: _ProgressMetric(
+              icon: Icons.fitness_center_rounded,
+              label: 'Total',
+              value: '$totalSesiones',
             ),
-            Expanded(
-              child: _ProgressMetric(
-                icon: Icons.local_fire_department_rounded,
-                label: 'Racha',
-                value: '$rachaActual',
-              ),
+          ),
+          Expanded(
+            child: _ProgressMetric(
+              icon: Icons.local_fire_department_rounded,
+              label: 'Racha',
+              value: '$rachaActual',
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1269,29 +1364,21 @@ class _CategoryButtonState extends State<_CategoryButton> {
       cursor: SystemMouseCursors.click,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
+        decoration: Clay.panelDecoration(
           color: _hover
-              ? theme.colorScheme.primary.withValues(alpha: 0.08)
-              : theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
+              ? theme.colorScheme.primary.withValues(alpha: 0.10)
+              : Clay.panel,
+          radius: Clay.radiusMd,
+          glow: _hover,
           border: Border.all(
             color: _hover
-                ? theme.colorScheme.primary.withValues(alpha: 0.3)
-                : theme.colorScheme.outlineVariant,
+                ? theme.colorScheme.primary.withValues(alpha: 0.35)
+                : Colors.white.withValues(alpha: 0.05),
           ),
-          boxShadow: _hover
-              ? [
-                  BoxShadow(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.04),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  )
-                ]
-              : null,
         ),
         child: InkWell(
           onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(Clay.radiusMd),
           hoverColor: Colors.transparent,
           splashColor: theme.colorScheme.primary.withValues(alpha: 0.1),
           child: Padding(

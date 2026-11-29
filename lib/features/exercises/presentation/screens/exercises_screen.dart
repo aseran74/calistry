@@ -291,7 +291,9 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     final teachersAsync = ref.watch(approvedTeachersForFilterProvider);
 
     return Scaffold(
+      backgroundColor: const Color(0xFF070807),
       appBar: AppBar(
+        backgroundColor: const Color(0xFF070807),
         title: const Text('Ejercicios'),
         actions: [
           if (auth.isAuthenticated && !auth.isAdmin)

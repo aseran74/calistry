@@ -5,8 +5,8 @@ class AppTheme {
   AppTheme._();
 
   static const Color primary = Color(0xFF00FF87);
-  static const Color background = Color(0xFF0A0A0A);
-  static const Color surface = Color(0xFF1A1A1A);
+  static const Color background = Color(0xFF070807);
+  static const Color surface = Color(0xFF141814);
   static const Color error = Color(0xFFFF4444);
 
   static ThemeData get light => _buildTheme();
@@ -146,9 +146,12 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
+        shadowColor: Colors.black.withValues(alpha: 0.45),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusMd),
-          side: BorderSide(color: colorScheme.outlineVariant),
+          side: BorderSide(
+            color: Colors.white.withValues(alpha: 0.05),
+          ),
         ),
       ),
       dialogTheme: DialogThemeData(
