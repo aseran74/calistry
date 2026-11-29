@@ -169,16 +169,23 @@ class _WebStudentSidebar extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Image.asset(
-                      Clay.logoAsset,
-                      height: 42,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.high,
-                      errorBuilder: (_, __, ___) => Text(
-                        'calistry.',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: cs.primary,
+                    SizedBox(
+                      height: 56,
+                      width: double.infinity,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Image.asset(
+                          Clay.logoAsset,
+                          height: 56,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                          errorBuilder: (_, __, ___) => Text(
+                            'calistry.',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: cs.primary,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -190,8 +197,8 @@ class _WebStudentSidebar extends StatelessWidget {
                       child: Row(
                         children: [
                           Container(
-                            width: 46,
-                            height: 46,
+                            width: 52,
+                            height: 52,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               gradient: LinearGradient(
@@ -208,6 +215,8 @@ class _WebStudentSidebar extends StatelessWidget {
                             child: Image.asset(
                               Clay.mascotAsset,
                               fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
+                              filterQuality: FilterQuality.high,
                               errorBuilder: (_, __, ___) => Icon(
                                 Icons.person_rounded,
                                 color: cs.primary,
