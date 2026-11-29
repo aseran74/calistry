@@ -20,6 +20,7 @@ abstract final class Clay {
 
   static const String logoAsset = 'logo/calistry_wordmark.png';
   static const String mascotAsset = 'assets/branding/mascot_lime.png';
+  static const String heroFigureAsset = 'assets/branding/figure_squat.png';
 
   static List<BoxShadow> elevation({
     double blur = 28,

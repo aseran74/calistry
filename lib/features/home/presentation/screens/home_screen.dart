@@ -1269,7 +1269,12 @@ class _HeroPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
-    final showMascot = width >= 640;
+    final showMascot = width >= 480;
+    final figureHeight = width >= 1000
+        ? 180.0
+        : width >= 640
+            ? 150.0
+            : 120.0;
 
     return ClayCard(
       padding: EdgeInsets.zero,
@@ -1390,10 +1395,10 @@ class _HeroPanel extends StatelessWidget {
                 if (showMascot) ...[
                   const SizedBox(width: 8),
                   SizedBox(
-                    width: width >= 1000 ? 150 : 120,
-                    height: width >= 1000 ? 150 : 120,
+                    width: figureHeight * 0.73,
+                    height: figureHeight,
                     child: Image.asset(
-                      Clay.mascotAsset,
+                      Clay.heroFigureAsset,
                       fit: BoxFit.contain,
                       filterQuality: FilterQuality.high,
                       errorBuilder: (_, __, ___) => Icon(
