@@ -16,7 +16,9 @@ class InsforgeAuthApi {
       'Accept': 'application/json',
     };
     if (ApiConfig.anonKey.isNotEmpty) {
+      // InsForge acepta anon key como apikey y/o Bearer en endpoints públicos.
       headers['apikey'] = ApiConfig.anonKey;
+      headers['Authorization'] = 'Bearer ${ApiConfig.anonKey}';
     }
     return headers;
   }
@@ -52,14 +54,19 @@ class InsforgeAuthApi {
   }) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}/api/auth/sessions')
         .replace(queryParameters: const {'client_type': _mobileClientType});
-    final response = await http.post(
-      uri,
-      headers: _headers,
-      body: jsonEncode({
-        'email': email.trim(),
-        'password': password,
-      }),
-    );
+    late final http.Response response;
+    try {
+      response = await http.post(
+        uri,
+        headers: _headers,
+        body: jsonEncode({
+          'email': email.trim(),
+          'password': password,
+        }),
+      );
+    } on http.ClientException catch (e) {
+      throw Exception(_networkFailureHint(technicalDetail: e.message));
+    }
     return _parseSessionResponse(response);
   }
 
@@ -193,10 +200,16 @@ class InsforgeAuthApi {
 
   String get _redirectUri {
     if (!kIsWeb) return ApiConfig.authRedirectUri;
-    return Uri.base
-        .resolve('auth.html')
-        .replace(query: null, fragment: '')
-        .toString();
+    // En Dart, Uri.replace(fragment: '') deja un fragmento vacío y
+    // toString() produce ".../auth.html#" — InsForge lo trata como URL
+    // distinta y rechaza el redirect si no está en allowedRedirectUrls.
+    final resolved = Uri.base.resolve('auth.html');
+    return Uri(
+      scheme: resolved.scheme,
+      host: resolved.host,
+      port: resolved.hasPort ? resolved.port : null,
+      path: resolved.path,
+    ).toString();
   }
 
   /// Mensaje legible cuando en web falla la red (URL mala, CORS, DNS, etc.).
