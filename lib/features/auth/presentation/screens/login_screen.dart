@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:calistenia_app/core/router/route_paths.dart';
+import 'package:calistenia_app/core/theme/clay.dart';
 import 'package:calistenia_app/core/widgets/app_pitch_steps_panel.dart';
 import 'package:calistenia_app/features/auth/presentation/providers/auth_controller.dart';
 
@@ -219,7 +220,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     return [
       if (!isDesktop) ...[
         Image.asset(
-          'logo/Logo 3.png',
+          Clay.logoAsset,
           width: 280,
           fit: BoxFit.contain,
           errorBuilder: (_, __, ___) => Container(

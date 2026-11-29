@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:calistenia_app/core/theme/clay.dart';
 
 class AuthLoadingScreen extends StatelessWidget {
   const AuthLoadingScreen({super.key});
@@ -12,7 +13,7 @@ class AuthLoadingScreen extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Image.asset(
-              'logo/Logo 3.png',
+              Clay.logoAsset,
               width: 360,
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) => Container(

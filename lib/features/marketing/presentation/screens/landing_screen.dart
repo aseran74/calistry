@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:calistenia_app/core/constants/app_pitch_steps.dart';
 import 'package:calistenia_app/core/router/route_paths.dart';
+import 'package:calistenia_app/core/theme/clay.dart';
 import 'package:calistenia_app/core/widgets/animated_pitch_icon.dart';
 
 /// Tipografía = theme global (Poppins en [AppTheme]); evita cargar fuentes extra en web.
@@ -176,7 +177,7 @@ class _LogoMark extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: Image.asset(
-        'logo/Logo 3.png',
+        Clay.logoAsset,
         height: 124,
         fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => Text(

@@ -1387,15 +1387,15 @@ class _HeroPanel extends StatelessWidget {
                 if (showMascot) ...[
                   const SizedBox(width: 8),
                   SizedBox(
-                    width: width >= 1000 ? 240 : 190,
-                    height: width >= 1000 ? 240 : 190,
+                    width: width >= 1000 ? 150 : 120,
+                    height: width >= 1000 ? 150 : 120,
                     child: Image.asset(
                       Clay.mascotAsset,
                       fit: BoxFit.contain,
                       filterQuality: FilterQuality.high,
                       errorBuilder: (_, __, ___) => Icon(
                         Icons.fitness_center_rounded,
-                        size: 72,
+                        size: 48,
                         color: Clay.lime.withValues(alpha: 0.5),
                       ),
                     ),

@@ -196,30 +196,17 @@ class _WebStudentSidebar extends StatelessWidget {
                       color: Clay.panelRaised,
                       child: Row(
                         children: [
-                          Container(
-                            width: 52,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: LinearGradient(
-                                colors: [
-                                  cs.primary.withValues(alpha: 0.35),
-                                  Clay.panel,
-                                ],
-                              ),
-                              border: Border.all(
-                                color: cs.primary.withValues(alpha: 0.35),
-                              ),
-                            ),
-                            clipBehavior: Clip.antiAlias,
+                          SizedBox(
+                            width: 72,
+                            height: 72,
                             child: Image.asset(
                               Clay.mascotAsset,
-                              fit: BoxFit.cover,
-                              alignment: Alignment.topCenter,
+                              fit: BoxFit.contain,
                               filterQuality: FilterQuality.high,
                               errorBuilder: (_, __, ___) => Icon(
                                 Icons.person_rounded,
                                 color: cs.primary,
+                                size: 36,
                               ),
                             ),
                           ),
