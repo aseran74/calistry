@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
   AppTheme._();
+  static const List<String> _gilroyFallback = <String>[
+    'Inter',
+    'SF Pro Text',
+    'Segoe UI',
+    'Roboto',
+    'Arial',
+  ];
 
   static const Color primary = Color(0xFF00FF87);
   static const Color background = Color(0xFF070807);
@@ -49,67 +55,72 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: colorScheme,
+      fontFamily: 'Gilroy',
+      fontFamilyFallback: _gilroyFallback,
       scaffoldBackgroundColor: background,
       canvasColor: background,
       splashFactory: InkSparkle.splashFactory,
       visualDensity: VisualDensity.standard,
     );
 
-    final poppinsTextTheme = GoogleFonts.poppinsTextTheme(base.textTheme);
+    final gilroyTextTheme = base.textTheme.apply(
+      fontFamily: 'Gilroy',
+      fontFamilyFallback: _gilroyFallback,
+    );
 
-    final textTheme = poppinsTextTheme.copyWith(
-      displayLarge: poppinsTextTheme.displayLarge?.copyWith(
+    final textTheme = gilroyTextTheme.copyWith(
+      displayLarge: gilroyTextTheme.displayLarge?.copyWith(
         fontWeight: FontWeight.w800,
         letterSpacing: -1.2,
         color: colorScheme.onSurface,
       ),
-      displayMedium: poppinsTextTheme.displayMedium?.copyWith(
+      displayMedium: gilroyTextTheme.displayMedium?.copyWith(
         fontWeight: FontWeight.w800,
         letterSpacing: -0.8,
         color: colorScheme.onSurface,
       ),
-      displaySmall: poppinsTextTheme.displaySmall?.copyWith(
+      displaySmall: gilroyTextTheme.displaySmall?.copyWith(
         fontWeight: FontWeight.w700,
         letterSpacing: -0.4,
         color: colorScheme.onSurface,
       ),
-      headlineLarge: poppinsTextTheme.headlineLarge?.copyWith(
+      headlineLarge: gilroyTextTheme.headlineLarge?.copyWith(
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      headlineMedium: poppinsTextTheme.headlineMedium?.copyWith(
+      headlineMedium: gilroyTextTheme.headlineMedium?.copyWith(
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      headlineSmall: poppinsTextTheme.headlineSmall?.copyWith(
+      headlineSmall: gilroyTextTheme.headlineSmall?.copyWith(
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      titleLarge: poppinsTextTheme.titleLarge?.copyWith(
+      titleLarge: gilroyTextTheme.titleLarge?.copyWith(
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      titleMedium: poppinsTextTheme.titleMedium?.copyWith(
+      titleMedium: gilroyTextTheme.titleMedium?.copyWith(
         fontWeight: FontWeight.w600,
         color: colorScheme.onSurface,
       ),
-      titleSmall: poppinsTextTheme.titleSmall?.copyWith(
+      titleSmall: gilroyTextTheme.titleSmall?.copyWith(
         fontWeight: FontWeight.w600,
         color: colorScheme.onSurface,
       ),
-      bodyLarge: poppinsTextTheme.bodyLarge?.copyWith(
+      bodyLarge: gilroyTextTheme.bodyLarge?.copyWith(
         height: 1.45,
         color: colorScheme.onSurface,
       ),
-      bodyMedium: poppinsTextTheme.bodyMedium?.copyWith(
+      bodyMedium: gilroyTextTheme.bodyMedium?.copyWith(
         height: 1.45,
         color: colorScheme.onSurface,
       ),
-      bodySmall: poppinsTextTheme.bodySmall?.copyWith(
+      bodySmall: gilroyTextTheme.bodySmall?.copyWith(
         height: 1.4,
         color: colorScheme.onSurfaceVariant,
       ),
-      labelLarge: poppinsTextTheme.labelLarge?.copyWith(
+      labelLarge: gilroyTextTheme.labelLarge?.copyWith(
         fontWeight: FontWeight.w700,
         letterSpacing: 0.2,
       ),
@@ -121,7 +132,10 @@ class AppTheme {
 
     return base.copyWith(
       textTheme: textTheme,
-      primaryTextTheme: GoogleFonts.poppinsTextTheme(base.primaryTextTheme),
+      primaryTextTheme: base.primaryTextTheme.apply(
+        fontFamily: 'Gilroy',
+        fontFamilyFallback: _gilroyFallback,
+      ),
       dividerColor: colorScheme.outlineVariant,
       cardColor: surface,
       bottomSheetTheme: const BottomSheetThemeData(

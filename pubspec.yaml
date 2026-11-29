@@ -27,7 +27,6 @@ dependencies:
   flutter_secure_storage: ^9.2.3
   flutter_web_auth_2: ^4.1.0
   file_picker: ^10.3.10
-  google_fonts: ^8.0.2
   url_launcher: ^6.2.0
   package_info_plus: ^8.1.2
 
@@ -49,6 +48,21 @@ flutter:
     - logo/google_play_badge.png
     - logo/Logo 3.png
     - logo/calistry_wordmark.png
+  fonts:
+    - family: Gilroy
+      fonts:
+        - asset: assets/fonts/Gilroy-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Gilroy-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Gilroy-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Gilroy-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Gilroy-Heavy.ttf
+          weight: 800
+        - asset: assets/fonts/Gilroy-Heavy.ttf
+          weight: 900
 
 flutter_launcher_icons:
   android: true
