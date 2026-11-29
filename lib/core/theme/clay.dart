@@ -18,7 +18,7 @@ abstract final class Clay {
   static const double radiusSm = 16;
   static const double radiusPill = 999;
 
-  static const String logoAsset = 'logo/Logo 3.png';
+  static const String logoAsset = 'logo/calistry_wordmark.png';
   static const String mascotAsset = 'assets/branding/mascot_lime.png';
 
   static List<BoxShadow> elevation({

@@ -171,7 +171,6 @@ class _WebStudentSidebar extends StatelessWidget {
                   children: [
                     SizedBox(
                       height: 52,
-                      width: double.infinity,
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: Image.asset(

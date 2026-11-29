@@ -47,6 +47,7 @@ flutter:
     - logo/Calistry.logo.jpg
     - logo/google_play_badge.png
     - logo/Logo 3.png
+    - logo/calistry_wordmark.png
 
 flutter_launcher_icons:
   android: true
