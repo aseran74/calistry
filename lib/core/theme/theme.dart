@@ -8,6 +8,7 @@ class AppTheme {
     'Segoe UI',
     'Roboto',
     'Arial',
+    'sans-serif',
   ];
 
   static const Color primary = Color(0xFF00FF87);

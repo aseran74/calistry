@@ -51,10 +51,11 @@ flutter:
   fonts:
     - family: Gilroy
       fonts:
-        - asset: assets/fonts/Gilroy-Light.ttf
-          weight: 300
+        # Regular primero: CanvasKit usa el primer face como default de la familia.
         - asset: assets/fonts/Gilroy-Regular.ttf
           weight: 400
+        - asset: assets/fonts/Gilroy-Light.ttf
+          weight: 300
         - asset: assets/fonts/Gilroy-Medium.ttf
           weight: 500
         - asset: assets/fonts/Gilroy-Bold.ttf
