@@ -170,15 +170,16 @@ class _WebStudentSidebar extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     SizedBox(
-                      height: 56,
+                      height: 52,
                       width: double.infinity,
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: Image.asset(
                           Clay.logoAsset,
-                          height: 56,
+                          height: 52,
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.high,
+                          alignment: Alignment.centerLeft,
                           errorBuilder: (_, __, ___) => Text(
                             'calistry.',
                             style: theme.textTheme.titleLarge?.copyWith(

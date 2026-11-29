@@ -174,20 +174,18 @@ class _LandingNav extends StatelessWidget {
 class _LogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      child: Image.asset(
-        Clay.logoAsset,
-        height: 124,
-        fit: BoxFit.contain,
-        errorBuilder: (_, __, ___) => Text(
-          'Calistry',
-          style: _landingStyle(
-            context,
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-          ),
+    return Image.asset(
+      Clay.logoAsset,
+      height: 56,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (_, __, ___) => Text(
+        'Calistry',
+        style: _landingStyle(
+          context,
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
         ),
       ),
     );

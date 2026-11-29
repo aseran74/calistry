@@ -126,12 +126,15 @@ class HomeScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: Clay.canvas,
         title: useBottom
-            ? Image.asset(
-                Clay.logoAsset,
-                height: 36,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
-                errorBuilder: (_, __, ___) => const Text('calistry.'),
+            ? SizedBox(
+                height: 40,
+                child: Image.asset(
+                  Clay.logoAsset,
+                  height: 40,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                  errorBuilder: (_, __, ___) => const Text('calistry.'),
+                ),
               )
             : Align(
                 alignment: Alignment.centerLeft,
