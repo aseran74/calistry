@@ -69,7 +69,7 @@ class MainShell extends ConsumerWidget {
             decoration: Clay.panelDecoration(
               color: Clay.panelRaised,
               radius: Clay.radiusXl,
-              glow: true,
+              glow: false,
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(Clay.radiusXl),
@@ -165,7 +165,7 @@ class _WebStudentSidebar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 18, 10),
+                padding: const EdgeInsets.fromLTRB(20, 22, 18, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -189,16 +189,16 @@ class _WebStudentSidebar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     ClayCard(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
                       radius: Clay.radiusMd,
                       color: Clay.panelRaised,
                       child: Row(
                         children: [
                           SizedBox(
-                            width: 72,
-                            height: 72,
+                            width: 64,
+                            height: 64,
                             child: Image.asset(
                               Clay.mascotAsset,
                               fit: BoxFit.contain,
@@ -206,7 +206,7 @@ class _WebStudentSidebar extends StatelessWidget {
                               errorBuilder: (_, __, ___) => Icon(
                                 Icons.person_rounded,
                                 color: cs.primary,
-                                size: 36,
+                                size: 32,
                               ),
                             ),
                           ),
@@ -221,12 +221,15 @@ class _WebStudentSidebar extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.2,
                                   ),
                                 ),
+                                const SizedBox(height: 2),
                                 Text(
                                   'Tu espacio de entrenamiento',
                                   style: theme.textTheme.labelSmall?.copyWith(
-                                    color: cs.onSurfaceVariant,
+                                    color: cs.onSurfaceVariant
+                                        .withValues(alpha: 0.88),
                                   ),
                                 ),
                               ],
@@ -268,7 +271,7 @@ class _WebStudentSidebar extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      cs.primary.withValues(alpha: 0.22),
+                      cs.primary.withValues(alpha: 0.14),
                       Clay.panelRaised,
                     ],
                   ),
@@ -279,12 +282,16 @@ class _WebStudentSidebar extends StatelessWidget {
                         'Consistencia > intensidad',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
+                          letterSpacing: -0.2,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         'Entra, entrena y marca el día. El progreso aparece solo.',
-                        style: theme.textTheme.bodySmall,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: cs.onSurfaceVariant.withValues(alpha: 0.9),
+                          height: 1.4,
+                        ),
                       ),
                     ],
                   ),
@@ -336,9 +343,9 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
     final cs = theme.colorScheme;
 
     final bg = widget.selected
-        ? cs.primary.withValues(alpha: 0.16)
+        ? cs.primary.withValues(alpha: 0.12)
         : _hover
-            ? Colors.white.withValues(alpha: 0.04)
+            ? Colors.white.withValues(alpha: 0.035)
             : Colors.transparent;
 
     final fg = widget.selected ? cs.primary : cs.onSurface;
@@ -349,31 +356,22 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
       onExit: (_) => setState(() => _hover = false),
       cursor: SystemMouseCursors.click,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           color: bg,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           border: widget.selected
-              ? Border.all(color: cs.primary.withValues(alpha: 0.28))
-              : null,
-          boxShadow: widget.selected
-              ? [
-                  BoxShadow(
-                    color: cs.primary.withValues(alpha: 0.12),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ]
+              ? Border.all(color: cs.primary.withValues(alpha: 0.22))
               : null,
         ),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: widget.onTap,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               child: Row(
                 children: [
                   Icon(iconData, size: 22, color: fg),
@@ -385,22 +383,17 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
                         color: fg,
                         fontWeight:
                             widget.selected ? FontWeight.w700 : FontWeight.w500,
+                        letterSpacing: -0.15,
                       ),
                     ),
                   ),
                   if (widget.selected)
                     Container(
-                      width: 8,
-                      height: 8,
+                      width: 6,
+                      height: 6,
                       decoration: BoxDecoration(
                         color: cs.primary,
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: cs.primary.withValues(alpha: 0.45),
-                            blurRadius: 8,
-                          ),
-                        ],
                       ),
                     ),
                 ],
