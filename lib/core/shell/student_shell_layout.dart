@@ -15,11 +15,12 @@ abstract final class StudentShellLayout {
 
   /// Padding inferior del body (espacio para bottom nav o margen con sidebar).
   static double bodyBottomPadding(BuildContext context) {
-    return useBottomNavigationBar(context) ? 120 : 28;
+    // Bottom nav flotante (~72) + SafeArea + respiración.
+    return useBottomNavigationBar(context) ? 112 : 28;
   }
 
   /// Altura extra al final de listas (slivers) por la misma razón.
   static double scrollBottomSpacer(BuildContext context) {
-    return useBottomNavigationBar(context) ? 120 : 32;
+    return useBottomNavigationBar(context) ? 112 : 32;
   }
 }

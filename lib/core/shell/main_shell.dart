@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -77,8 +76,7 @@ class MainShell extends ConsumerWidget {
                 selectedIndex: navigationShell.currentIndex,
                 backgroundColor: Colors.transparent,
                 elevation: 0,
-                labelBehavior:
-                    NavigationDestinationLabelBehavior.onlyShowSelected,
+                labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
                 onDestinationSelected: _goBranch,
                 destinations: [
                   for (final item in _navItems)
@@ -263,7 +261,7 @@ class _WebStudentSidebar extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
                 child: ClayCard(
                   padding: const EdgeInsets.all(16),
                   radius: Clay.radiusMd,
@@ -285,11 +283,11 @@ class _WebStudentSidebar extends StatelessWidget {
                           letterSpacing: -0.2,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: Clay.spaceSm),
                       Text(
                         'Entra, entrena y marca el día. El progreso aparece solo.',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: cs.onSurfaceVariant.withValues(alpha: 0.9),
+                          color: Clay.inkMuted,
                           height: 1.4,
                         ),
                       ),
@@ -297,16 +295,6 @@ class _WebStudentSidebar extends StatelessWidget {
                   ),
                 ),
               ),
-              if (kIsWeb)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
-                  child: Text(
-                    'Vista escritorio',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: cs.onSurfaceVariant.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
@@ -370,33 +358,41 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
           child: InkWell(
             onTap: widget.onTap,
             borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  Icon(iconData, size: 22, color: fg),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      widget.label,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: fg,
-                        fontWeight:
-                            widget.selected ? FontWeight.w700 : FontWeight.w500,
-                        letterSpacing: -0.15,
+            focusColor: cs.primary.withValues(alpha: 0.16),
+            hoverColor: Colors.transparent,
+            splashColor: cs.primary.withValues(alpha: 0.12),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Clay.hitTarget),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    Icon(iconData, size: 22, color: fg),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        widget.label,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: fg,
+                          fontWeight: widget.selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          letterSpacing: -0.15,
+                        ),
                       ),
                     ),
-                  ),
-                  if (widget.selected)
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: cs.primary,
-                        shape: BoxShape.circle,
+                    if (widget.selected)
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: cs.primary,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

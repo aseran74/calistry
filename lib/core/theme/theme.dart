@@ -42,7 +42,8 @@ class AppTheme {
       surface: AppTheme.surface,
       onSurface: Color(0xFFF5F5F5),
       surfaceContainerHighest: Color(0xFF2A2A2A),
-      onSurfaceVariant: Color(0xFFB7B7B7),
+      // ~#C9C9C9 sobre #070807 ≈ 11:1; evita secundarios demasiado grises.
+      onSurfaceVariant: Color(0xFFC9C9C9),
       outline: Color(0xFF4A4A4A),
       outlineVariant: Color(0xFF2D2D2D),
       shadow: Colors.black,
@@ -137,8 +138,19 @@ class AppTheme {
         fontFamily: 'Gilroy',
         fontFamilyFallback: _gilroyFallback,
       ),
+      focusColor: colorScheme.primary.withValues(alpha: 0.22),
+      hoverColor: colorScheme.primary.withValues(alpha: 0.08),
+      highlightColor: colorScheme.primary.withValues(alpha: 0.12),
       dividerColor: colorScheme.outlineVariant,
       cardColor: surface,
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: colorScheme.onSurface,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.all(12),
+          tapTargetSize: MaterialTapTargetSize.padded,
+        ),
+      ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: surface,
         modalBackgroundColor: surface,

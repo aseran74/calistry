@@ -12,11 +12,30 @@ abstract final class Clay {
   static const Color cream = Color(0xFFE8E2D4);
   static const Color mint = Color(0xFF7CFFDA);
 
+  /// Texto secundario sobre canvas/panel (objetivo ≥4.5:1 vs canvas).
+  static const Color inkMuted = Color(0xFFC8CEC8);
+
+  /// Gradiente del hero del dashboard (dark + lima).
+  static const Color heroDeep = Color(0xFF1A3224);
+  static const Color heroMid = Color(0xFF121A14);
+  static const Color heroEdge = Color(0xFF0A0E0B);
+
   static const double radiusXl = 28;
   static const double radiusLg = 24;
   static const double radiusMd = 20;
   static const double radiusSm = 16;
   static const double radiusPill = 999;
+
+  /// Escala de ritmo (Operate): tight groups / generous separation.
+  static const double spaceXs = 4;
+  static const double spaceSm = 8;
+  static const double spaceMd = 12;
+  static const double spaceLg = 16;
+  static const double spaceXl = 24;
+  static const double space2xl = 32;
+
+  /// Hit target mínimo recomendado (web + touch).
+  static const double hitTarget = 44;
 
   static const String logoAsset = 'logo/calistry_wordmark.png';
   static const String mascotAsset = 'assets/branding/mascot_lime.png';
@@ -91,6 +110,7 @@ class ClayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final content = Padding(padding: padding, child: child);
     return Container(
       margin: margin,
@@ -107,6 +127,9 @@ class ClayCard extends StatelessWidget {
             : InkWell(
                 onTap: onTap,
                 borderRadius: BorderRadius.circular(radius),
+                focusColor: theme.colorScheme.primary.withValues(alpha: 0.14),
+                hoverColor: theme.colorScheme.primary.withValues(alpha: 0.06),
+                splashColor: theme.colorScheme.primary.withValues(alpha: 0.12),
                 child: content,
               ),
       ),

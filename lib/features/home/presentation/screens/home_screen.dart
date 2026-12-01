@@ -154,6 +154,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           IconButton(
             icon: const Icon(Icons.search),
+            tooltip: 'Buscar ejercicios y rutinas',
             onPressed: () => context.push('/search'),
           ),
         ],
@@ -210,9 +211,9 @@ class HomeScreen extends ConsumerWidget {
                                 onTap: () =>
                                     context.go(StudentShellRoutes.routines),
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: Clay.spaceMd),
                               _CategoryButton(
-                                label: 'Planning Semanal',
+                                label: 'Planning semanal',
                                 icon: Icons.calendar_month_outlined,
                                 onTap: () =>
                                     context.go(StudentShellRoutes.planning),
@@ -228,7 +229,7 @@ class HomeScreen extends ConsumerWidget {
                                 ref,
                                 routinesAsync,
                               ),
-                              _buildFeatured(context, theme, featuredAsync),
+                              _buildFeatured(context, featuredAsync),
                               const SizedBox(height: 26),
                               const TopTeachersSection(),
                             ],
@@ -283,9 +284,9 @@ class HomeScreen extends ConsumerWidget {
                         _ContinuarEntrenamiento(
                           onTap: () => context.go(StudentShellRoutes.routines),
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: Clay.spaceMd),
                         _CategoryButton(
-                          label: 'Planning',
+                          label: 'Planning semanal',
                           icon: Icons.calendar_month_outlined,
                           onTap: () => context.go(StudentShellRoutes.planning),
                         ),
@@ -296,7 +297,7 @@ class HomeScreen extends ConsumerWidget {
                           auth,
                         ),
                         _buildRoutineOfTheDay(context, ref, routinesAsync),
-                        _buildFeatured(context, theme, featuredAsync),
+                        _buildFeatured(context, featuredAsync),
                         const SizedBox(height: 26),
                         const TopTeachersSection(),
                         _buildWeeklyProgress(
@@ -489,25 +490,35 @@ class HomeScreen extends ConsumerWidget {
             title: 'Cargando rutinas asignadas',
             subtitle: 'Buscando sesiones enviadas por tus profesores.',
           ),
-          error: (_, __) => const SizedBox.shrink(),
+          error: (_, __) => _InfoPanel(
+            icon: Icons.cloud_off_outlined,
+            title: 'No se pudieron cargar las asignadas',
+            subtitle: 'Desliza hacia abajo para reintentar.',
+            actionLabel: 'Ver rutinas',
+            onAction: () => context.go(StudentShellRoutes.routines),
+          ),
           data: (assigned) {
             if (assigned.isEmpty) {
-              return const _InfoPanel(
+              return _InfoPanel(
                 icon: Icons.assignment_outlined,
                 title: 'Aún no tienes rutinas asignadas',
                 subtitle:
                     'Cuando un profesor te envíe una rutina aparecerá aquí.',
+                actionLabel: 'Explorar profesores',
+                onAction: () => context.push('/teachers'),
               );
             }
             final anyVisible = assigned.any(
               (it) => AssignedRoutineSummaryCard.parseRoutine(it) != null,
             );
             if (!anyVisible) {
-              return const _InfoPanel(
+              return _InfoPanel(
                 icon: Icons.assignment_outlined,
                 title: 'Rutina asignada no accesible',
                 subtitle:
                     'Hay asignaciones pero no se pudieron cargar las rutinas.',
+                actionLabel: 'Ir a rutinas',
+                onAction: () => context.go(StudentShellRoutes.routines),
               );
             }
             return Column(
@@ -543,7 +554,13 @@ class HomeScreen extends ConsumerWidget {
         const SizedBox(height: 10),
         routinesAsync.when(
           loading: () => const _RoutineCardPlaceholder(),
-          error: (_, __) => const SizedBox.shrink(),
+          error: (_, __) => _InfoPanel(
+            icon: Icons.cloud_off_outlined,
+            title: 'No se pudo cargar la rutina del día',
+            subtitle: 'Revisa tu conexión o crea una rutina nueva.',
+            actionLabel: 'Crear rutina',
+            onAction: () => context.push(StudentShellRoutes.routineCreate),
+          ),
           data: (list) {
             final rutinaDelDia = list.isNotEmpty ? list.first : null;
             if (rutinaDelDia == null) {
@@ -604,7 +621,6 @@ class HomeScreen extends ConsumerWidget {
 
   Widget _buildFeatured(
     BuildContext context,
-    ThemeData theme,
     AsyncValue<List<dynamic>> featuredAsync,
   ) {
     return Column(
@@ -619,20 +635,23 @@ class HomeScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         featuredAsync.when(
-          loading: () => const SizedBox(
-            height: 230,
-            child: Center(child: CircularProgressIndicator()),
-          ),
-          error: (e, _) => Text(
-            'Error: $e',
-            style: theme.textTheme.bodySmall,
+          loading: () => const _FeaturedPlaceholder(),
+          error: (_, __) => _InfoPanel(
+            icon: Icons.cloud_off_outlined,
+            title: 'No se pudieron cargar los destacados',
+            subtitle: 'Desliza para reintentar o abre el catálogo completo.',
+            actionLabel: 'Ver ejercicios',
+            onAction: () => context.go(StudentShellRoutes.exercises),
           ),
           data: (exercises) {
             if (exercises.isEmpty) {
-              return const _InfoPanel(
+              return _InfoPanel(
                 icon: Icons.fitness_center,
-                title: 'No hay ejercicios destacados',
-                subtitle: 'Cuando cargues más contenido aparecerán aquí.',
+                title: 'Todavía no hay destacados',
+                subtitle:
+                    'Explora el catálogo y vuelve aquí cuando haya novedades.',
+                actionLabel: 'Ver ejercicios',
+                onAction: () => context.go(StudentShellRoutes.exercises),
               );
             }
             return SizedBox(
@@ -678,7 +697,12 @@ class HomeScreen extends ConsumerWidget {
         const SizedBox(height: 10),
         progressAsync.when(
           loading: () => const _ProgressPlaceholder(),
-          error: (_, __) => const SizedBox.shrink(),
+          error: (_, __) => const _InfoPanel(
+            icon: Icons.insights_outlined,
+            title: 'Progreso no disponible',
+            subtitle:
+                'No pudimos leer tus sesiones de esta semana. Desliza para reintentar.',
+          ),
           data: (list) {
             final now = DateTime.now();
             final weekAgo = now.subtract(const Duration(days: 7));
@@ -828,63 +852,41 @@ class _ClayStatCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return ClayCard(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       radius: Clay.radiusLg,
       color: Clay.panelRaised,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              width: 3,
-              decoration: BoxDecoration(
-                color: data.accent.withValues(alpha: 0.85),
-                borderRadius: const BorderRadius.horizontal(
-                  left: Radius.circular(Clay.radiusLg),
-                ),
-              ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: data.accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 16, 16, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: data.accent.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(data.icon, size: 18, color: data.accent),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      data.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.55,
-                        height: 1.05,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      data.label,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant
-                            .withValues(alpha: 0.9),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            child: Icon(data.icon, size: 20, color: data.accent),
+          ),
+          const SizedBox(height: Clay.spaceMd),
+          Text(
+            data.value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.55,
+              height: 1.05,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: Clay.spaceXs),
+          Text(
+            data.label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: Clay.inkMuted,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -931,29 +933,33 @@ class _WeeklyOverviewChart extends StatelessWidget {
                           ? 'Vista previa · sin sesiones esta semana'
                           : 'Sesiones completadas · semana actual',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant
-                            .withValues(alpha: 0.88),
+                        color: Clay.inkMuted,
                       ),
                     ),
                   ],
                 ),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(Clay.radiusPill),
-                  border: Border.all(
-                    color: Clay.lime.withValues(alpha: 0.28),
+              Semantics(
+                label: isPlaceholder
+                    ? 'Vista previa sin sesiones'
+                    : 'Datos de la semana actual',
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.04),
+                    borderRadius: BorderRadius.circular(Clay.radiusPill),
+                    border: Border.all(
+                      color: Clay.lime.withValues(alpha: 0.28),
+                    ),
                   ),
-                ),
-                child: Text(
-                  isPlaceholder ? 'Demo' : 'Live',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: Clay.lime.withValues(alpha: 0.95),
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
+                  child: Text(
+                    isPlaceholder ? 'Vista previa' : 'Esta semana',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: Clay.lime.withValues(alpha: 0.95),
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
+                    ),
                   ),
                 ),
               ),
@@ -1126,10 +1132,10 @@ class _CategoryDonutChart extends StatelessWidget {
                 ? 'Distribución de ejemplo · sin destacados'
                 : 'Mix de ejercicios destacados',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.88),
+              color: Clay.inkMuted,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: Clay.spaceMd),
           SizedBox(
             height: 150,
             child: Row(
@@ -1254,8 +1260,7 @@ class _ContinuarEntrenamiento extends StatelessWidget {
                 Text(
                   'Abre una rutina, entra en ritmo y sigue empujando tu progreso.',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant
-                        .withValues(alpha: 0.9),
+                    color: Clay.inkMuted,
                     height: 1.35,
                   ),
                 ),
@@ -1310,9 +1315,9 @@ class _HeroPanel extends StatelessWidget {
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [
-          Color(0xFF1A3224),
-          Color(0xFF121A14),
-          Color(0xFF0A0E0B),
+          Clay.heroDeep,
+          Clay.heroMid,
+          Clay.heroEdge,
         ],
       ),
       child: Stack(
@@ -1343,10 +1348,10 @@ class _HeroPanel extends StatelessWidget {
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(
-              24,
-              24,
-              showMascot ? 12 : 24,
-              24,
+              Clay.spaceXl,
+              Clay.spaceXl,
+              showMascot ? Clay.spaceMd : Clay.spaceXl,
+              Clay.spaceXl,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -1357,61 +1362,42 @@ class _HeroPanel extends StatelessWidget {
                     children: [
                       Text(
                         '$saludo, $displayName',
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: Clay.lime,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        'Hoy toca construir\nuna versión más fuerte.',
                         style: theme.textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.w900,
                           height: 1.08,
                           letterSpacing: -0.7,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: Clay.spaceMd),
                       Text(
-                        'Controla tu ritmo, vuelve a tus rutinas y mantén la consistencia visible cada semana.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant
-                              .withValues(alpha: 0.92),
-                          height: 1.45,
+                        'Hoy toca construir una versión más fuerte.',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
+                          color: Clay.inkMuted,
                         ),
                       ),
-                      const SizedBox(height: 20),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _HeroChip(
-                            icon: Icons.local_fire_department_rounded,
-                            label: '$totalSemana esta semana',
-                          ),
-                          _HeroChip(
-                            icon: Icons.fitness_center_rounded,
-                            label: '$totalSesiones sesiones',
-                          ),
-                          _HeroChip(
-                            icon: Icons.bolt_rounded,
-                            label: '$rachaActual días de racha',
-                          ),
-                          _HeroChip(
-                            icon: Icons.timer_outlined,
-                            label: tiempoTotal,
-                          ),
-                        ],
+                      const SizedBox(height: Clay.spaceSm),
+                      Text(
+                        totalSemana > 0
+                            ? 'Llevas $totalSemana ${totalSemana == 1 ? 'sesión' : 'sesiones'} esta semana · $tiempoTotal acumulado · racha $rachaActual.'
+                            : 'Empieza con una rutina corta. La consistencia se ve aquí: $totalSesiones sesiones en total.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: Clay.inkMuted,
+                          height: 1.45,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 if (showMascot) ...[
-                  const SizedBox(width: 12),
-                  _HeroFigure(
-                    width: figureHeight * 0.73,
-                    height: figureHeight,
+                  const SizedBox(width: Clay.spaceMd),
+                  Semantics(
+                    label: 'Figura de entrenamiento',
+                    child: _HeroFigure(
+                      width: figureHeight * 0.73,
+                      height: figureHeight,
+                    ),
                   ),
                 ],
               ],
@@ -1455,11 +1441,11 @@ class _HeroFigureState extends State<_HeroFigure>
     super.initState();
     _enter = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 560),
+      duration: const Duration(milliseconds: 420),
     );
     _idle = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2600),
+      duration: const Duration(milliseconds: 2800),
     );
     _opacity = CurvedAnimation(parent: _enter, curve: _easeOutStrong);
     _scale = Tween<double>(begin: 0.94, end: 1).animate(
@@ -1469,7 +1455,7 @@ class _HeroFigureState extends State<_HeroFigure>
       begin: const Offset(0.04, 0.1),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _enter, curve: _easeOutStrong));
-    _bob = Tween<double>(begin: -4.5, end: 4.5).animate(
+    _bob = Tween<double>(begin: -3.0, end: 3.0).animate(
       CurvedAnimation(parent: _idle, curve: Curves.easeInOut),
     );
   }
@@ -1548,40 +1534,6 @@ class _HeroFigureState extends State<_HeroFigure>
   }
 }
 
-class _HeroChip extends StatelessWidget {
-  const _HeroChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.045),
-        borderRadius: BorderRadius.circular(Clay.radiusPill),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: Clay.lime.withValues(alpha: 0.9)),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.1,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.title,
@@ -1618,8 +1570,7 @@ class _SectionHeader extends StatelessWidget {
               Text(
                 subtitle,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant
-                      .withValues(alpha: 0.88),
+                  color: Clay.inkMuted,
                   height: 1.35,
                 ),
               ),
@@ -1641,18 +1592,24 @@ class _InfoPanel extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.actionLabel,
+    this.onAction,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hasAction = actionLabel != null && onAction != null;
 
     return ClayCard(
       padding: const EdgeInsets.all(18),
+      onTap: hasAction ? onAction : null,
       child: Row(
         children: [
           Container(
@@ -1664,7 +1621,7 @@ class _InfoPanel extends StatelessWidget {
             ),
             child: Icon(icon, color: theme.colorScheme.primary),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: Clay.spaceMd),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1675,15 +1632,100 @@ class _InfoPanel extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: Clay.spaceXs),
                 Text(
                   subtitle,
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Clay.inkMuted,
+                    height: 1.35,
+                  ),
                 ),
+                if (hasAction) ...[
+                  const SizedBox(height: Clay.spaceSm),
+                  Text(
+                    actionLabel!,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
+          if (hasAction)
+            Icon(
+              Icons.arrow_forward_rounded,
+              color: theme.colorScheme.primary.withValues(alpha: 0.85),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _FeaturedPlaceholder extends StatelessWidget {
+  const _FeaturedPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 230,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 3,
+        separatorBuilder: (_, __) => const SizedBox(width: 14),
+        itemBuilder: (_, __) {
+          return ClayCard(
+            padding: EdgeInsets.zero,
+            radius: Clay.radiusMd,
+            color: Clay.panelRaised,
+            child: SizedBox(
+              width: 186,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        color: Clay.panelSoft,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(Clay.radiusMd),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(Clay.spaceMd),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          height: 14,
+                          width: 120,
+                          decoration: BoxDecoration(
+                            color: Clay.panelSoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                        const SizedBox(height: Clay.spaceSm),
+                        Container(
+                          height: 10,
+                          width: 72,
+                          decoration: BoxDecoration(
+                            color: Clay.panelSoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -2045,7 +2087,8 @@ class _CategoryButtonState extends State<_CategoryButton> {
       onExit: (_) => setState(() => _hover = false),
       cursor: SystemMouseCursors.click,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
         decoration: Clay.panelDecoration(
           color: _hover
               ? theme.colorScheme.primary.withValues(alpha: 0.10)
@@ -2058,43 +2101,52 @@ class _CategoryButtonState extends State<_CategoryButton> {
                 : Colors.white.withValues(alpha: 0.05),
           ),
         ),
-        child: InkWell(
-          onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(Clay.radiusMd),
-          hoverColor: Colors.transparent,
-          splashColor: theme.colorScheme.primary.withValues(alpha: 0.1),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: _hover
-                        ? theme.colorScheme.primary.withValues(alpha: 0.2)
-                        : theme.colorScheme.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    widget.icon,
-                    size: 18,
-                    color: theme.colorScheme.primary,
-                  ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            borderRadius: BorderRadius.circular(Clay.radiusMd),
+            focusColor: theme.colorScheme.primary.withValues(alpha: 0.16),
+            hoverColor: Colors.transparent,
+            splashColor: theme.colorScheme.primary.withValues(alpha: 0.1),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Clay.hitTarget),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: _hover
+                            ? theme.colorScheme.primary.withValues(alpha: 0.2)
+                            : theme.colorScheme.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        widget.icon,
+                        size: 18,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: Clay.spaceMd),
+                    Text(
+                      widget.label,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight:
+                            _hover ? FontWeight.w700 : FontWeight.w500,
+                        color: _hover
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  widget.label,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: _hover ? FontWeight.bold : FontWeight.w500,
-                    color: _hover
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.onSurface,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
