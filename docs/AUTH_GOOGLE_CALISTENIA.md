@@ -1,4 +1,8 @@
-# Auth con Google – Proyecto Calistenia (Insforge)
+# Auth con Google – Proyecto Calistenia (legacy InsForge)
+
+> **Nota (Fase 5):** el backend de producto es **Supabase Calistry**.  
+> Checklist actual: [`AUTH_SUPABASE_PHASE3.md`](./AUTH_SUPABASE_PHASE3.md) y [`SUPABASE_ENV.md`](./SUPABASE_ENV.md).  
+> Este documento describe el setup antiguo en InsForge; no uses esas URLs en deploy.
 
 ## 1. Providers habilitados
 

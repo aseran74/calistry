@@ -1,6 +1,6 @@
 # Calistenia Admin Web
 
-Panel admin Flutter Web para gestionar usuarios, ejercicios, rutinas y vídeos sobre Insforge.
+Panel admin Flutter Web para gestionar usuarios, ejercicios, rutinas y vídeos sobre **Supabase (Calistry)**.
 
 > **Importante:** la raíz del repositorio es **`Caliosteniaflutter`** (la carpeta padre), no `admin_web`.  
 > Abre el proyecto en `C:\Proyectos\Caliosteniaflutter` y, para este panel, entra a `admin_web` solo al ejecutar comandos.
@@ -10,7 +10,7 @@ Panel admin Flutter Web para gestionar usuarios, ejercicios, rutinas y vídeos s
 ## Requisitos
 
 - Flutter instalado
-- Acceso a Insforge
+- Acceso al proyecto Supabase Calistry
 - Un usuario con `role = 'admin'` o `role = 'moderator'` en la tabla `users`
 
 ## Ejecutar en local
@@ -20,22 +20,20 @@ Desde la raíz del repo (`C:\Proyectos\Caliosteniaflutter`):
 ```bash
 cd admin_web
 flutter pub get
-flutter run -d chrome --dart-define=API_BASE_URL=https://swd7siw3.eu-central.insforge.app
+flutter run -d chrome
+# Defaults en admin_config.dart ya apuntan a Calistry. Override:
+# flutter run -d chrome --dart-define=API_BASE_URL=https://hgljsmvuckrqnaszwyck.supabase.co --dart-define=API_ANON_KEY=<anon_key>
 ```
 
-Si quieres pasar una `anon key`, añade también:
-
-```bash
---dart-define=API_ANON_KEY=tu_anon_key
-```
+Variables: **[`docs/SUPABASE_ENV.md`](../docs/SUPABASE_ENV.md)**.
 
 ## Build web
 
-Desde la raíz del repo (`C:\Proyectos\Caliosteniaflutter`):
-
 ```bash
 cd admin_web
-flutter build web --dart-define=API_BASE_URL=https://swd7siw3.eu-central.insforge.app
+flutter build web --release \
+  --dart-define=API_BASE_URL=https://hgljsmvuckrqnaszwyck.supabase.co \
+  --dart-define=API_ANON_KEY=<anon_key>
 ```
 
 ## Qué incluye

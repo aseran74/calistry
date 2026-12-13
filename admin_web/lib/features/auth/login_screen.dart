@@ -75,7 +75,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               ),
                             ),
                             child: const Text(
-                              'Panel admin conectado a Insforge',
+                              'Panel admin conectado a Supabase',
                               style: TextStyle(
                                 color: Color(0xFFDCF7A6),
                                 fontWeight: FontWeight.w600,

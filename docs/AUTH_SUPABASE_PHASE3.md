@@ -77,9 +77,9 @@ flutter run -d chrome
 ## Vercel
 
 `vercel.json` incluye `--dart-define=API_BASE_URL` / `API_ANON_KEY` / `APP_WEB_BASE_URL` hacia Supabase (anon).  
-Cutover de producto / deprecación InsForge sigue siendo **Fase 5** si hay dependencias residuales; el build web de Calistry ya habla solo con Supabase.
+**Fase 5 (env / dart-define):** build y defaults apuntan solo a Calistry. Detalle: [`SUPABASE_ENV.md`](./SUPABASE_ENV.md).
 
-## Pendiente Fase 4 / 5
+## Fases siguientes
 
-- **Fase 4**: migrar datos / APIs restantes, RLS smoke tests, admin_web deploy si aplica.
-- **Fase 5**: cutover prod definitivo, DNS/dominio, apagar InsForge, monitorización.
+- **Fase 6**: migrar usuarios InsForge → Supabase Auth / `public.users`.
+- **Fase 7**: apagar InsForge por completo; limpiar restos en código/comentarios.
