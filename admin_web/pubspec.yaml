@@ -1,5 +1,5 @@
 name: calistenia_admin_web
-description: Panel admin web para Calistenia App conectado a Insforge.
+description: Panel admin web para Calistenia App conectado a Supabase.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -17,6 +17,7 @@ dependencies:
   crypto: ^3.0.3
   file_picker: ^8.1.2
   cached_network_image: ^3.3.1
+  supabase_flutter: ^2.9.1
 
 dev_dependencies:
   flutter_test:

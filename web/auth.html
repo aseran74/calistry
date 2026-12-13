@@ -5,23 +5,35 @@
   <title>Calistry — autenticación</title>
 </head>
 <body>
-  <p>Si no se cierra sola, puedes cerrar esta ventana.</p>
+  <p>Completando autenticación…</p>
   <script>
+    // Callback para OAuth (Supabase PKCE: ?code=… o tokens en hash).
+    // Fase 3: asegurar Redirect URLs en el dashboard de Supabase.
     function postAuthenticationMessage() {
-      const message = {
-        'flutter-web-auth-2': window.location.href
-      };
+      const href = window.location.href;
+      const message = { 'flutter-web-auth-2': href };
 
       if (window.opener) {
         window.opener.postMessage(message, window.location.origin);
         window.close();
-      } else if (window.parent && window.parent !== window) {
-        window.parent.postMessage(message, window.location.origin);
-      } else {
-        // url_launcher en web abre con noopener: no hay opener; el plugin lee esto por localStorage.
-        localStorage.setItem('flutter-web-auth-2', window.location.href);
-        window.close();
+        return;
       }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(message, window.location.origin);
+        return;
+      }
+
+      localStorage.setItem('flutter-web-auth-2', href);
+
+      // Si no hay opener, reenvía al index para que supabase_flutter
+      // detecte ?code= / #access_token= (Fase 3 / deep link web).
+      const params = window.location.search || '';
+      const hash = window.location.hash || '';
+      if (params.indexOf('code=') !== -1 || hash.indexOf('access_token') !== -1) {
+        window.location.replace('/' + params + hash);
+        return;
+      }
+      window.close();
     }
 
     postAuthenticationMessage();

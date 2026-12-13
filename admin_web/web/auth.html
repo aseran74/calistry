@@ -5,22 +5,31 @@
   <title>Calistry Admin — autenticación</title>
 </head>
 <body>
-  <p>Si no se cierra sola, puedes cerrar esta ventana.</p>
+  <p>Completando autenticación…</p>
   <script>
     function postAuthenticationMessage() {
-      const message = {
-        'flutter-web-auth-2': window.location.href
-      };
+      const href = window.location.href;
+      const message = { 'flutter-web-auth-2': href };
 
       if (window.opener) {
         window.opener.postMessage(message, window.location.origin);
         window.close();
-      } else if (window.parent && window.parent !== window) {
-        window.parent.postMessage(message, window.location.origin);
-      } else {
-        localStorage.setItem('flutter-web-auth-2', window.location.href);
-        window.close();
+        return;
       }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(message, window.location.origin);
+        return;
+      }
+
+      localStorage.setItem('flutter-web-auth-2', href);
+
+      const params = window.location.search || '';
+      const hash = window.location.hash || '';
+      if (params.indexOf('code=') !== -1 || hash.indexOf('access_token') !== -1) {
+        window.location.replace('/' + params + hash);
+        return;
+      }
+      window.close();
     }
 
     postAuthenticationMessage();

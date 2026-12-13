@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:calistenia_app/core/api/api_providers.dart';
 import 'package:calistenia_app/features/auth/data/auth_storage.dart';
-import 'package:calistenia_app/features/auth/data/insforge_auth_api.dart';
+import 'package:calistenia_app/features/auth/data/supabase_auth_api.dart';
 import 'package:calistenia_app/features/auth/domain/models/auth_session.dart';
 
 enum AuthStatus {
@@ -12,7 +12,7 @@ enum AuthStatus {
 }
 
 final authStorageProvider = Provider<AuthStorage>((ref) => AuthStorage());
-final authApiProvider = Provider<InsforgeAuthApi>((ref) => InsforgeAuthApi());
+final authApiProvider = Provider<SupabaseAuthApi>((ref) => SupabaseAuthApi());
 
 final authControllerProvider = ChangeNotifierProvider<AuthController>((ref) {
   return AuthController(ref);

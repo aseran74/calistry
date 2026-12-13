@@ -1,107 +1,86 @@
-import 'dart:convert';
-import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
-import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
-import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../admin_config.dart';
 import '../auth/admin_session.dart';
+import 'supabase_data.dart';
 
 class AdminApiClient {
-  static const _mobileClientType = 'mobile';
+  GoTrueClient get _auth => Supabase.instance.client.auth;
 
-  Map<String, String> _headers({String? accessToken}) {
-    final headers = <String, String>{
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    };
-    if (AdminConfig.anonKey.isNotEmpty) {
-      headers['apikey'] = AdminConfig.anonKey;
-    }
-    final token = accessToken ?? '';
-    if (token.isNotEmpty) {
-      headers['Authorization'] = 'Bearer $token';
-    }
-    return headers;
-  }
-
-  Uri _dbUri(String table, [Map<String, String>? queryParameters]) {
-    return Uri.parse('${AdminConfig.baseUrl}/api/database/records/$table').replace(
-      queryParameters: queryParameters,
-    );
-  }
-
-  Uri _authUri(String path, [Map<String, String>? queryParameters]) {
-    return Uri.parse('${AdminConfig.baseUrl}$path').replace(
-      queryParameters: queryParameters,
-    );
-  }
+  SupabaseData _data(String accessToken) =>
+      SupabaseData(accessToken: accessToken);
 
   Future<AdminSession> signInWithEmail({
     required String email,
     required String password,
   }) async {
-    final response = await http.post(
-      _authUri('/api/auth/sessions', const {'client_type': _mobileClientType}),
-      headers: _headers(),
-      body: jsonEncode({
-        'email': email.trim(),
-        'password': password,
-      }),
-    );
-    final baseSession = _parseSessionResponse(response);
-    return _buildAdminSession(baseSession);
+    try {
+      final response = await _auth.signInWithPassword(
+        email: email.trim(),
+        password: password,
+      );
+      final base = _sessionFromSupabase(response.session);
+      return _buildAdminSession(base);
+    } on AuthException catch (e) {
+      throw Exception(e.message);
+    }
   }
 
+  /// OAuth Google: estructura lista; completar provider + redirects en Fase 3.
   Future<AdminSession> signInWithGoogle() async {
-    final verifier = _generateCodeVerifier();
-    final challenge = _generateCodeChallenge(verifier);
-    final redirectUri = Uri.base.resolve('auth.html').replace(query: null).toString();
-    final authUrl = await _fetchGoogleAuthUrl(
-      codeChallenge: challenge,
-      redirectUri: redirectUri,
-    );
+    try {
+      final redirectUri = Uri(
+        scheme: Uri.base.scheme,
+        host: Uri.base.host,
+        port: Uri.base.hasPort ? Uri.base.port : null,
+        path: Uri.base.resolve('auth.html').path,
+      ).toString();
 
-    final callbackUrl = await FlutterWebAuth2.authenticate(
-      url: authUrl,
-      callbackUrlScheme: Uri.base.scheme,
-    );
+      final launched = await _auth.signInWithOAuth(
+        OAuthProvider.google,
+        redirectTo: redirectUri,
+        authScreenLaunchMode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        throw Exception('No se pudo abrir el login con Google.');
+      }
 
-    final code = Uri.parse(callbackUrl).queryParameters['insforge_code'];
-    if (code == null || code.isEmpty) {
-      throw Exception('No se recibió el código OAuth de Insforge.');
+      for (var i = 0; i < 40; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        final session = _auth.currentSession;
+        if (session != null) {
+          final base = _sessionFromSupabase(session);
+          return _buildAdminSession(base);
+        }
+      }
+      throw Exception(
+        'Google OAuth iniciado sin sesión. '
+        'Fase 3: configura Google y Redirect URLs en Supabase '
+        '(incluida la URL de auth.html del admin).',
+      );
+    } on AuthException catch (e) {
+      throw Exception(e.message);
     }
-
-    final response = await http.post(
-      _authUri('/api/auth/oauth/exchange', const {'client_type': _mobileClientType}),
-      headers: _headers(),
-      body: jsonEncode({
-        'code': code,
-        'code_verifier': verifier,
-      }),
-    );
-
-    final baseSession = _parseSessionResponse(response);
-    return _buildAdminSession(baseSession);
   }
 
   Future<AdminSession> refreshSession(String refreshToken) async {
-    final response = await http.post(
-      _authUri('/api/auth/refresh', const {'client_type': _mobileClientType}),
-      headers: _headers(),
-      body: jsonEncode({'refreshToken': refreshToken}),
-    );
-    final baseSession = _parseSessionResponse(response);
-    return _buildAdminSession(baseSession);
+    try {
+      final response = await _auth.setSession(refreshToken);
+      final base = _sessionFromSupabase(response.session);
+      return _buildAdminSession(base);
+    } on AuthException catch (e) {
+      throw Exception(e.message);
+    }
   }
 
   Future<void> logout(String accessToken) async {
-    await http.post(
-      _authUri('/api/auth/logout'),
-      headers: _headers(accessToken: accessToken),
-    );
+    try {
+      await _auth.signOut();
+    } catch (_) {
+      // Limpiar sesión local aunque falle el remoto.
+    }
   }
 
   Future<AdminSession> _buildAdminSession(AdminSession baseSession) async {
@@ -118,10 +97,9 @@ class AdminApiClient {
   }
 
   Future<void> ensureUserRecord(AdminSession session) async {
-    final existing = await _databaseGet(
+    final existing = await _data(session.accessToken).get(
       'users',
-      accessToken: session.accessToken,
-      queryParameters: {
+      queryParams: {
         'id': 'eq.${session.user.id}',
         'limit': '1',
       },
@@ -132,10 +110,9 @@ class AdminApiClient {
         ? session.user.email.split('@').first
         : session.user.email;
 
-    await _databasePost(
+    await _data(session.accessToken).post(
       'users',
-      accessToken: session.accessToken,
-      rows: [
+      [
         {
           'id': session.user.id,
           'email': session.user.email,
@@ -146,23 +123,16 @@ class AdminApiClient {
   }
 
   Future<AdminUser> getCurrentAdminUser(String accessToken) async {
-    final response = await http.get(
-      _authUri('/api/auth/sessions/current'),
-      headers: _headers(accessToken: accessToken),
-    );
-    final sessionJson = _parseMapResponse(response);
-    final authUser = Map<String, dynamic>.from(
-      (sessionJson['user'] as Map?) ?? <String, dynamic>{},
-    );
-    final authUserId = authUser['id']?.toString() ?? '';
+    final authUser = _auth.currentUser;
+    final authUserId = authUser?.id ?? '';
+    final authEmail = authUser?.email ?? '';
     if (authUserId.isEmpty) {
       throw Exception('No se pudo recuperar el usuario autenticado.');
     }
 
-    final users = await _databaseGet(
+    final users = await _data(accessToken).get(
       'users',
-      accessToken: accessToken,
-      queryParameters: {
+      queryParams: {
         'id': 'eq.$authUserId',
         'limit': '1',
       },
@@ -170,7 +140,7 @@ class AdminApiClient {
     if (users.isEmpty) {
       return AdminUser(
         id: authUserId,
-        email: authUser['email']?.toString() ?? '',
+        email: authEmail,
         role: 'user',
       );
     }
@@ -178,29 +148,10 @@ class AdminApiClient {
     final row = users.first;
     return AdminUser(
       id: row['id']?.toString() ?? authUserId,
-      email: row['email']?.toString() ?? authUser['email']?.toString() ?? '',
+      email: row['email']?.toString() ?? authEmail,
       role: row['role']?.toString() ?? 'user',
       username: row['username']?.toString(),
     );
-  }
-
-  Future<String> _fetchGoogleAuthUrl({
-    required String codeChallenge,
-    required String redirectUri,
-  }) async {
-    final response = await http.get(
-      _authUri('/api/auth/oauth/google', {
-        'redirect_uri': redirectUri,
-        'code_challenge': codeChallenge,
-      }),
-      headers: _headers(),
-    );
-    final json = _parseMapResponse(response);
-    final authUrl = json['authUrl']?.toString();
-    if (authUrl == null || authUrl.isEmpty) {
-      throw Exception('Insforge no devolvió la URL de login con Google.');
-    }
-    return authUrl;
   }
 
   Future<List<Map<String, dynamic>>> listUsers({
@@ -215,11 +166,7 @@ class AdminApiClient {
       params['or'] =
           '(email.ilike.*${search.trim()}*,username.ilike.*${search.trim()}*)';
     }
-    return _databaseGet(
-      'users',
-      accessToken: accessToken,
-      queryParameters: params,
-    );
+    return _data(accessToken).get('users', queryParams: params);
   }
 
   Future<List<Map<String, dynamic>>> listExercises({
@@ -233,11 +180,7 @@ class AdminApiClient {
     if (search.trim().isNotEmpty) {
       params['name'] = 'ilike.*${search.trim()}*';
     }
-    return _databaseGet(
-      'exercises',
-      accessToken: accessToken,
-      queryParameters: params,
-    );
+    return _data(accessToken).get('exercises', queryParams: params);
   }
 
   Future<List<Map<String, dynamic>>> listRoutines({
@@ -251,21 +194,16 @@ class AdminApiClient {
     if (search.trim().isNotEmpty) {
       params['name'] = 'ilike.*${search.trim()}*';
     }
-    return _databaseGet(
-      'routines',
-      accessToken: accessToken,
-      queryParameters: params,
-    );
+    return _data(accessToken).get('routines', queryParams: params);
   }
 
   Future<List<Map<String, dynamic>>> listProgress({
     required String accessToken,
     int limit = 50,
   }) async {
-    return _databaseGet(
+    return _data(accessToken).get(
       'user_progress',
-      accessToken: accessToken,
-      queryParameters: {
+      queryParams: {
         'select': 'id,user_id,routine_id,completed_at,duration_seconds,notes',
         'order': 'completed_at.desc',
         'limit': '$limit',
@@ -277,23 +215,27 @@ class AdminApiClient {
     required String accessToken,
     String prefix = 'exercises/',
   }) async {
-    final response = await http.get(
-      Uri.parse(
-        '${AdminConfig.baseUrl}/api/storage/buckets/${AdminConfig.mediaBucket}/objects',
-      ).replace(
-        queryParameters: {
-          'prefix': prefix,
-          'limit': '200',
-        },
-      ),
-      headers: _headers(accessToken: accessToken),
-    );
-    final json = _parseMapResponse(response);
-    final data = json['data'];
-    if (data is! List) return [];
-    return data
-        .whereType<Map>()
-        .map((entry) => Map<String, dynamic>.from(entry))
+    final client = _data(accessToken).client;
+    final path = prefix.endsWith('/')
+        ? prefix.substring(0, prefix.length - 1)
+        : prefix;
+    final folder = path.isEmpty ? null : path;
+    final objects = await client.storage
+        .from(AdminConfig.mediaBucket)
+        .list(path: folder, searchOptions: const SearchOptions(limit: 200));
+    return objects
+        .map(
+          (obj) => <String, dynamic>{
+            'name': obj.name,
+            'id': obj.id,
+            'updated_at': obj.updatedAt,
+            'created_at': obj.createdAt,
+            'metadata': obj.metadata,
+            'key': folder == null || folder.isEmpty
+                ? obj.name
+                : '$folder/${obj.name}',
+          },
+        )
         .toList();
   }
 
@@ -301,11 +243,7 @@ class AdminApiClient {
     required String accessToken,
     required Map<String, dynamic> payload,
   }) async {
-    final created = await _databasePost(
-      'exercises',
-      accessToken: accessToken,
-      rows: [payload],
-    );
+    final created = await _data(accessToken).post('exercises', [payload]);
     return created.isEmpty ? null : created.first;
   }
 
@@ -314,11 +252,10 @@ class AdminApiClient {
     required String exerciseId,
     required Map<String, dynamic> payload,
   }) async {
-    final updated = await _databasePatch(
+    final updated = await _data(accessToken).patch(
       'exercises',
-      accessToken: accessToken,
-      body: payload,
-      queryParameters: {'id': 'eq.$exerciseId'},
+      payload,
+      queryParams: {'id': 'eq.$exerciseId'},
     );
     return updated.isEmpty ? null : updated.first;
   }
@@ -327,10 +264,9 @@ class AdminApiClient {
     required String accessToken,
     required String exerciseId,
   }) async {
-    await _databaseDelete(
+    await _data(accessToken).delete(
       'exercises',
-      accessToken: accessToken,
-      queryParameters: {'id': 'eq.$exerciseId'},
+      queryParams: {'id': 'eq.$exerciseId'},
     );
   }
 
@@ -339,11 +275,10 @@ class AdminApiClient {
     required String routineId,
     required Map<String, dynamic> payload,
   }) async {
-    final updated = await _databasePatch(
+    final updated = await _data(accessToken).patch(
       'routines',
-      accessToken: accessToken,
-      body: payload,
-      queryParameters: {'id': 'eq.$routineId'},
+      payload,
+      queryParams: {'id': 'eq.$routineId'},
     );
     return updated.isEmpty ? null : updated.first;
   }
@@ -352,11 +287,7 @@ class AdminApiClient {
     required String accessToken,
     required Map<String, dynamic> payload,
   }) async {
-    final created = await _databasePost(
-      'routines',
-      accessToken: accessToken,
-      rows: [payload],
-    );
+    final created = await _data(accessToken).post('routines', [payload]);
     return created.isEmpty ? null : created.first;
   }
 
@@ -364,15 +295,14 @@ class AdminApiClient {
     required String accessToken,
     required String routineId,
   }) async {
-    await _databaseDelete(
+    final data = _data(accessToken);
+    await data.delete(
       'routine_exercises',
-      accessToken: accessToken,
-      queryParameters: {'routine_id': 'eq.$routineId'},
+      queryParams: {'routine_id': 'eq.$routineId'},
     );
-    await _databaseDelete(
+    await data.delete(
       'routines',
-      accessToken: accessToken,
-      queryParameters: {'id': 'eq.$routineId'},
+      queryParams: {'id': 'eq.$routineId'},
     );
   }
 
@@ -381,11 +311,10 @@ class AdminApiClient {
     required String userId,
     required Map<String, dynamic> payload,
   }) async {
-    final updated = await _databasePatch(
+    final updated = await _data(accessToken).patch(
       'users',
-      accessToken: accessToken,
-      body: payload,
-      queryParameters: {'id': 'eq.$userId'},
+      payload,
+      queryParams: {'id': 'eq.$userId'},
     );
     return updated.isEmpty ? null : updated.first;
   }
@@ -396,262 +325,37 @@ class AdminApiClient {
     required String filename,
     required String contentType,
   }) async {
-    final strategyResponse = await http.post(
-      Uri.parse(
-        '${AdminConfig.baseUrl}/api/storage/buckets/${AdminConfig.mediaBucket}/upload-strategy',
-      ),
-      headers: _headers(accessToken: accessToken),
-      body: jsonEncode({
-        'filename': filename,
-        'contentType': contentType,
-        'size': bytes.length,
-      }),
-    );
-
-    final strategy = _parseMapResponse(strategyResponse);
-    final method = strategy['method']?.toString() ?? 'direct';
-    final uploadUrl = _normalizeUrl(strategy['uploadUrl']?.toString() ?? '');
-    final key = strategy['key']?.toString() ?? filename;
-
-    if (method == 'presigned') {
-      final request = http.MultipartRequest('POST', Uri.parse(uploadUrl));
-      final fields = strategy['fields'];
-      if (fields is Map) {
-        for (final entry in fields.entries) {
-          request.fields[entry.key.toString()] = entry.value.toString();
-        }
-      }
-      request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
-      final streamed = await request.send();
-      final presignedResponse = await http.Response.fromStream(streamed);
-      if (presignedResponse.statusCode >= 400) {
-        throw Exception('No se pudo subir el archivo al storage.');
-      }
-
-      final confirmUrl = _normalizeUrl(strategy['confirmUrl']?.toString() ?? '');
-      final confirmResponse = await http.post(
-        Uri.parse(confirmUrl),
-        headers: _headers(accessToken: accessToken),
-        body: jsonEncode({
-          'size': bytes.length,
-          'contentType': contentType,
-        }),
-      );
-      final uploaded = _parseMapResponse(confirmResponse);
-      return _normalizeUrl(uploaded['url']?.toString() ?? '');
-    }
-
-    final request = http.MultipartRequest('PUT', Uri.parse(uploadUrl));
-    if (AdminConfig.anonKey.isNotEmpty) {
-      request.headers['apikey'] = AdminConfig.anonKey;
-    }
-    request.headers['Authorization'] = 'Bearer $accessToken';
-    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
-    final streamed = await request.send();
-    final directResponse = await http.Response.fromStream(streamed);
-    final uploaded = _parseMapResponse(directResponse);
-    if (uploaded['url'] != null) {
-      return _normalizeUrl(uploaded['url'].toString());
-    }
-    return _normalizeUrl(
-      '/api/storage/buckets/${AdminConfig.mediaBucket}/objects/$key',
-    );
+    final client = _data(accessToken).client;
+    final key = filename.startsWith('exercises/')
+        ? filename
+        : 'exercises/$filename';
+    await client.storage.from(AdminConfig.mediaBucket).uploadBinary(
+          key,
+          bytes,
+          fileOptions: FileOptions(
+            contentType: contentType,
+            upsert: true,
+          ),
+        );
+    return client.storage.from(AdminConfig.mediaBucket).getPublicUrl(key);
   }
 
-  Future<List<Map<String, dynamic>>> _databaseGet(
-    String table, {
-    required String accessToken,
-    Map<String, String>? queryParameters,
-  }) async {
-    final response = await http.get(
-      _dbUri(table, queryParameters),
-      headers: _headers(accessToken: accessToken),
-    );
-    return _parseListResponse(response);
-  }
-
-  Future<List<Map<String, dynamic>>> _databasePost(
-    String table, {
-    required String accessToken,
-    required List<Map<String, dynamic>> rows,
-  }) async {
-    final response = await http.post(
-      _dbUri(table),
-      headers: {
-        ..._headers(accessToken: accessToken),
-        'Prefer': 'return=representation',
-      },
-      body: jsonEncode(rows),
-    );
-    return _parseListResponse(response);
-  }
-
-  Future<List<Map<String, dynamic>>> _databasePatch(
-    String table, {
-    required String accessToken,
-    required Map<String, dynamic> body,
-    required Map<String, String> queryParameters,
-  }) async {
-    final response = await http.patch(
-      _dbUri(table, queryParameters),
-      headers: {
-        ..._headers(accessToken: accessToken),
-        'Prefer': 'return=representation',
-      },
-      body: jsonEncode(body),
-    );
-    return _parseListResponse(response);
-  }
-
-  Future<void> _databaseDelete(
-    String table, {
-    required String accessToken,
-    required Map<String, String> queryParameters,
-  }) async {
-    final response = await http.delete(
-      _dbUri(table, queryParameters),
-      headers: _headers(accessToken: accessToken),
-    );
-    if (response.statusCode >= 400) {
-      throw Exception(_extractErrorMessage(response));
-    }
-  }
-
-  AdminSession _parseSessionResponse(http.Response response) {
-    final json = _parseMapResponse(response);
-    final accessToken = json['accessToken']?.toString() ?? '';
-    final refreshToken = json['refreshToken']?.toString() ?? '';
-    final user = Map<String, dynamic>.from((json['user'] as Map?) ?? <String, dynamic>{});
-    if (accessToken.isEmpty || refreshToken.isEmpty || user.isEmpty) {
+  AdminSession _sessionFromSupabase(Session? session) {
+    if (session == null ||
+        session.accessToken.isEmpty ||
+        session.refreshToken == null ||
+        session.refreshToken!.isEmpty) {
       throw Exception('La respuesta de autenticación no es válida.');
     }
     return AdminSession(
-      accessToken: accessToken,
-      refreshToken: refreshToken,
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken!,
       user: AdminUser(
-        id: user['id']?.toString() ?? '',
-        email: user['email']?.toString() ?? '',
-        role: user['role']?.toString() ?? 'user',
+        id: session.user.id,
+        email: session.user.email ?? '',
+        role: session.user.role ?? 'user',
       ),
     );
-  }
-
-  Map<String, dynamic> _parseMapResponse(http.Response response) {
-    if (response.statusCode >= 400) {
-      throw Exception(_extractErrorMessage(response));
-    }
-    final body = response.body.trim();
-    if (body.isEmpty) return {};
-    if (body.startsWith('<!DOCTYPE html') || body.startsWith('<html')) {
-      throw Exception('Insforge devolvió HTML en lugar de JSON.');
-    }
-    final decoded = jsonDecode(body);
-    if (decoded is Map<String, dynamic>) return decoded;
-    throw Exception('La respuesta del backend no tiene el formato esperado.');
-  }
-
-  List<Map<String, dynamic>> _parseListResponse(http.Response response) {
-    if (response.statusCode >= 400) {
-      throw Exception(_extractErrorMessage(response));
-    }
-    final body = response.body.trim();
-    if (body.isEmpty) return [];
-    if (body.startsWith('<!DOCTYPE html') || body.startsWith('<html')) {
-      throw Exception('Insforge devolvió HTML en lugar de JSON.');
-    }
-    final decoded = jsonDecode(body);
-    if (decoded is List) {
-      return decoded
-          .whereType<Map>()
-          .map((row) => Map<String, dynamic>.from(row))
-          .toList();
-    }
-    if (decoded is Map<String, dynamic>) {
-      // Supabase-style: { data: [...] }
-      final data = decoded['data'];
-      if (data is List) {
-        return data
-            .whereType<Map>()
-            .map((row) => Map<String, dynamic>.from(row))
-            .toList();
-      }
-
-      // Otras variantes reportadas por Insforge: { rows: [...] }, { result: [...] }, etc.
-      final rows = decoded['rows'];
-      if (rows is List) {
-        return rows
-            .whereType<Map>()
-            .map((row) => Map<String, dynamic>.from(row))
-            .toList();
-      }
-
-      for (final key in const ['result', 'items', 'records']) {
-        final v = decoded[key];
-        if (v is List) {
-          return v
-              .whereType<Map>()
-              .map((row) => Map<String, dynamic>.from(row))
-              .toList();
-        }
-      }
-
-      // Fallback: si hay alguna lista en el primer nivel, úsala.
-      for (final entry in decoded.entries) {
-        final v = entry.value;
-        if (v is List) {
-          return v
-              .whereType<Map>()
-              .map((row) => Map<String, dynamic>.from(row))
-              .toList();
-        }
-      }
-    }
-    return <Map<String, dynamic>>[];
-  }
-
-  String _extractErrorMessage(http.Response response) {
-    final body = response.body.trim();
-    if (body.isEmpty) {
-      return 'Error ${response.statusCode} del backend.';
-    }
-    if (body.startsWith('<!DOCTYPE html') || body.startsWith('<html')) {
-      return 'Ruta no encontrada en Insforge (${response.statusCode}).';
-    }
-    try {
-      final decoded = jsonDecode(body);
-      if (decoded is Map<String, dynamic>) {
-        return decoded['message']?.toString() ??
-            decoded['error']?.toString() ??
-            'Error ${response.statusCode} del backend.';
-      }
-    } catch (_) {
-      return body;
-    }
-    return 'Error ${response.statusCode} del backend.';
-  }
-
-  String _normalizeUrl(String url) {
-    if (url.isEmpty) return url;
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      return url;
-    }
-    return '${AdminConfig.baseUrl}$url';
-  }
-
-  String _generateCodeVerifier() {
-    const chars =
-        'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~';
-    final random = Random.secure();
-    return List.generate(
-      64,
-      (_) => chars[random.nextInt(chars.length)],
-    ).join();
-  }
-
-  String _generateCodeChallenge(String verifier) {
-    final bytes = utf8.encode(verifier);
-    final digest = sha256.convert(bytes);
-    return base64UrlEncode(digest.bytes).replaceAll('=', '');
   }
 
   bool _isAdminRole(String role) {

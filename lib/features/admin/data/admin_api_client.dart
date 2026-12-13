@@ -1,8 +1,8 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:calistenia_app/core/api/supabase_data.dart';
 import 'package:calistenia_app/core/config/api_config.dart';
 
 final adminApiClientProvider = Provider<AdminApiClient>((ref) {
@@ -10,27 +10,8 @@ final adminApiClientProvider = Provider<AdminApiClient>((ref) {
 });
 
 class AdminApiClient {
-  Map<String, String> _headers({String? accessToken}) {
-    final headers = <String, String>{
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    };
-    if (ApiConfig.anonKey.isNotEmpty) {
-      headers['apikey'] = ApiConfig.anonKey;
-    }
-    final token = accessToken ?? '';
-    if (token.isNotEmpty) {
-      headers['Authorization'] = 'Bearer $token';
-    }
-    return headers;
-  }
-
-  Uri _dbUri(String table, [Map<String, String>? queryParameters]) {
-    return Uri.parse('${ApiConfig.baseUrl}/api/database/records/$table')
-        .replace(
-      queryParameters: queryParameters,
-    );
-  }
+  SupabaseData _data(String accessToken) =>
+      SupabaseData(accessToken: accessToken);
 
   Future<List<Map<String, dynamic>>> listUsers({
     required String accessToken,
@@ -44,11 +25,7 @@ class AdminApiClient {
       params['or'] =
           '(email.ilike.*${search.trim()}*,username.ilike.*${search.trim()}*)';
     }
-    return _databaseGet(
-      'users',
-      accessToken: accessToken,
-      queryParameters: params,
-    );
+    return _data(accessToken).get('users', queryParams: params);
   }
 
   Future<List<Map<String, dynamic>>> listExercises({
@@ -70,11 +47,7 @@ class AdminApiClient {
     if (ownerUserId != null && ownerUserId.isNotEmpty) {
       params['owner_user_id'] = 'eq.$ownerUserId';
     }
-    return _databaseGet(
-      'exercises',
-      accessToken: accessToken,
-      queryParameters: params,
-    );
+    return _data(accessToken).get('exercises', queryParams: params);
   }
 
   Future<List<Map<String, dynamic>>> listRoutines({
@@ -92,11 +65,7 @@ class AdminApiClient {
     if (userId != null && userId.isNotEmpty) {
       params['user_id'] = 'eq.$userId';
     }
-    return _databaseGet(
-      'routines',
-      accessToken: accessToken,
-      queryParameters: params,
-    );
+    return _data(accessToken).get('routines', queryParams: params);
   }
 
   Future<List<Map<String, dynamic>>> listExerciseSubmissions({
@@ -118,11 +87,8 @@ class AdminApiClient {
     if (search.trim().isNotEmpty) {
       params['name'] = 'ilike.*${search.trim()}*';
     }
-    return _databaseGet(
-      'exercise_submissions',
-      accessToken: accessToken,
-      queryParameters: params,
-    );
+    return _data(accessToken)
+        .get('exercise_submissions', queryParams: params);
   }
 
   Future<List<Map<String, dynamic>>> listTeacherApplications({
@@ -141,21 +107,17 @@ class AdminApiClient {
       params['or'] =
           '(display_name.ilike.*${search.trim()}*,specialty.ilike.*${search.trim()}*,bio.ilike.*${search.trim()}*)';
     }
-    return _databaseGet(
-      'teacher_applications',
-      accessToken: accessToken,
-      queryParameters: params,
-    );
+    return _data(accessToken)
+        .get('teacher_applications', queryParams: params);
   }
 
   Future<List<Map<String, dynamic>>> listProgress({
     required String accessToken,
     int limit = 50,
   }) async {
-    return _databaseGet(
+    return _data(accessToken).get(
       'user_progress',
-      accessToken: accessToken,
-      queryParameters: {
+      queryParams: {
         'select': 'id,user_id,routine_id,completed_at,duration_seconds,notes',
         'order': 'completed_at.desc',
         'limit': '$limit',
@@ -167,23 +129,27 @@ class AdminApiClient {
     required String accessToken,
     String prefix = 'exercises/',
   }) async {
-    final response = await http.get(
-      Uri.parse(
-        '${ApiConfig.baseUrl}/api/storage/buckets/exercises-media/objects',
-      ).replace(
-        queryParameters: {
-          'prefix': prefix,
-          'limit': '200',
-        },
-      ),
-      headers: _headers(accessToken: accessToken),
-    );
-    final json = _parseMapResponse(response);
-    final data = json['data'];
-    if (data is! List) return [];
-    return data
-        .whereType<Map>()
-        .map((entry) => Map<String, dynamic>.from(entry))
+    final client = _data(accessToken).client;
+    final path = prefix.endsWith('/')
+        ? prefix.substring(0, prefix.length - 1)
+        : prefix;
+    final folder = path.isEmpty ? null : path;
+    final objects = await client.storage
+        .from(ApiConfig.mediaBucket)
+        .list(path: folder, searchOptions: const SearchOptions(limit: 200));
+    return objects
+        .map(
+          (obj) => <String, dynamic>{
+            'name': obj.name,
+            'id': obj.id,
+            'updated_at': obj.updatedAt,
+            'created_at': obj.createdAt,
+            'metadata': obj.metadata,
+            'key': folder == null || folder.isEmpty
+                ? obj.name
+                : '$folder/${obj.name}',
+          },
+        )
         .toList();
   }
 
@@ -191,11 +157,8 @@ class AdminApiClient {
     required String accessToken,
     required Map<String, dynamic> payload,
   }) async {
-    final created = await _databasePost(
-      'exercises',
-      accessToken: accessToken,
-      rows: [payload],
-    );
+    final created =
+        await _data(accessToken).post('exercises', [payload]);
     return created.isEmpty ? null : created.first;
   }
 
@@ -204,11 +167,10 @@ class AdminApiClient {
     required String exerciseId,
     required Map<String, dynamic> payload,
   }) async {
-    final updated = await _databasePatch(
+    final updated = await _data(accessToken).patch(
       'exercises',
-      accessToken: accessToken,
-      body: payload,
-      queryParameters: {'id': 'eq.$exerciseId'},
+      payload,
+      queryParams: {'id': 'eq.$exerciseId'},
     );
     return updated.isEmpty ? null : updated.first;
   }
@@ -217,10 +179,9 @@ class AdminApiClient {
     required String accessToken,
     required String exerciseId,
   }) async {
-    await _databaseDelete(
+    await _data(accessToken).delete(
       'exercises',
-      accessToken: accessToken,
-      queryParameters: {'id': 'eq.$exerciseId'},
+      queryParams: {'id': 'eq.$exerciseId'},
     );
   }
 
@@ -228,11 +189,7 @@ class AdminApiClient {
     required String accessToken,
     required Map<String, dynamic> payload,
   }) async {
-    final created = await _databasePost(
-      'routines',
-      accessToken: accessToken,
-      rows: [payload],
-    );
+    final created = await _data(accessToken).post('routines', [payload]);
     return created.isEmpty ? null : created.first;
   }
 
@@ -241,11 +198,10 @@ class AdminApiClient {
     required String routineId,
     required Map<String, dynamic> payload,
   }) async {
-    final updated = await _databasePatch(
+    final updated = await _data(accessToken).patch(
       'routines',
-      accessToken: accessToken,
-      body: payload,
-      queryParameters: {'id': 'eq.$routineId'},
+      payload,
+      queryParams: {'id': 'eq.$routineId'},
     );
     return updated.isEmpty ? null : updated.first;
   }
@@ -254,15 +210,14 @@ class AdminApiClient {
     required String accessToken,
     required String routineId,
   }) async {
-    await _databaseDelete(
+    final data = _data(accessToken);
+    await data.delete(
       'routine_exercises',
-      accessToken: accessToken,
-      queryParameters: {'routine_id': 'eq.$routineId'},
+      queryParams: {'routine_id': 'eq.$routineId'},
     );
-    await _databaseDelete(
+    await data.delete(
       'routines',
-      accessToken: accessToken,
-      queryParameters: {'id': 'eq.$routineId'},
+      queryParams: {'id': 'eq.$routineId'},
     );
   }
 
@@ -271,11 +226,10 @@ class AdminApiClient {
     required String userId,
     required Map<String, dynamic> payload,
   }) async {
-    final updated = await _databasePatch(
+    final updated = await _data(accessToken).patch(
       'users',
-      accessToken: accessToken,
-      body: payload,
-      queryParameters: {'id': 'eq.$userId'},
+      payload,
+      queryParams: {'id': 'eq.$userId'},
     );
     return updated.isEmpty ? null : updated.first;
   }
@@ -307,17 +261,16 @@ class AdminApiClient {
       },
     );
 
-    final updated = await _databasePatch(
+    final updated = await _data(accessToken).patch(
       'exercise_submissions',
-      accessToken: accessToken,
-      body: {
+      {
         'status': 'approved',
         'review_notes': reviewNotes,
         'reviewed_by_user_id': reviewerUserId,
         'reviewed_at': DateTime.now().toUtc().toIso8601String(),
         'published_exercise_id': created?['id']?.toString(),
       },
-      queryParameters: {'id': 'eq.${submission['id']}'},
+      queryParams: {'id': 'eq.${submission['id']}'},
     );
     return updated.isEmpty ? null : updated.first;
   }
@@ -328,16 +281,15 @@ class AdminApiClient {
     required String reviewerUserId,
     String? reviewNotes,
   }) async {
-    final updated = await _databasePatch(
+    final updated = await _data(accessToken).patch(
       'exercise_submissions',
-      accessToken: accessToken,
-      body: {
+      {
         'status': 'rejected',
         'review_notes': reviewNotes,
         'reviewed_by_user_id': reviewerUserId,
         'reviewed_at': DateTime.now().toUtc().toIso8601String(),
       },
-      queryParameters: {'id': 'eq.$submissionId'},
+      queryParams: {'id': 'eq.$submissionId'},
     );
     return updated.isEmpty ? null : updated.first;
   }
@@ -348,11 +300,10 @@ class AdminApiClient {
     required String applicationId,
     required Map<String, dynamic> payload,
   }) async {
-    final updated = await _databasePatch(
+    final updated = await _data(accessToken).patch(
       'teacher_applications',
-      accessToken: accessToken,
-      body: payload,
-      queryParameters: {'id': 'eq.$applicationId'},
+      payload,
+      queryParams: {'id': 'eq.$applicationId'},
     );
     return updated.isEmpty ? null : updated.first;
   }
@@ -371,16 +322,15 @@ class AdminApiClient {
       },
     );
 
-    final updated = await _databasePatch(
+    final updated = await _data(accessToken).patch(
       'teacher_applications',
-      accessToken: accessToken,
-      body: {
+      {
         'status': 'approved',
         'review_notes': reviewNotes,
         'reviewed_by_user_id': reviewerUserId,
         'reviewed_at': DateTime.now().toUtc().toIso8601String(),
       },
-      queryParameters: {'id': 'eq.${application['id']}'},
+      queryParams: {'id': 'eq.${application['id']}'},
     );
     return updated.isEmpty ? null : updated.first;
   }
@@ -400,16 +350,15 @@ class AdminApiClient {
       },
     );
 
-    final updated = await _databasePatch(
+    final updated = await _data(accessToken).patch(
       'teacher_applications',
-      accessToken: accessToken,
-      body: {
+      {
         'status': 'rejected',
         'review_notes': reviewNotes,
         'reviewed_by_user_id': reviewerUserId,
         'reviewed_at': DateTime.now().toUtc().toIso8601String(),
       },
-      queryParameters: {'id': 'eq.$applicationId'},
+      queryParams: {'id': 'eq.$applicationId'},
     );
     return updated.isEmpty ? null : updated.first;
   }
@@ -420,193 +369,18 @@ class AdminApiClient {
     required String filename,
     required String contentType,
   }) async {
-    final strategyResponse = await http.post(
-      Uri.parse(
-        '${ApiConfig.baseUrl}/api/storage/buckets/exercises-media/upload-strategy',
-      ),
-      headers: _headers(accessToken: accessToken),
-      body: jsonEncode({
-        'filename': filename,
-        'contentType': contentType,
-        'size': bytes.length,
-      }),
-    );
-
-    final strategy = _parseMapResponse(strategyResponse);
-    final method = strategy['method']?.toString() ?? 'direct';
-    final uploadUrl = _normalizeUrl(strategy['uploadUrl']?.toString() ?? '');
-    final key = strategy['key']?.toString() ?? filename;
-
-    if (method == 'presigned') {
-      final request = http.MultipartRequest('POST', Uri.parse(uploadUrl));
-      final fields = strategy['fields'];
-      if (fields is Map) {
-        for (final entry in fields.entries) {
-          request.fields[entry.key.toString()] = entry.value.toString();
-        }
-      }
-      request.files
-          .add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
-      final streamed = await request.send();
-      final presignedResponse = await http.Response.fromStream(streamed);
-      if (presignedResponse.statusCode >= 400) {
-        throw Exception('No se pudo subir el archivo al storage.');
-      }
-
-      final confirmUrl =
-          _normalizeUrl(strategy['confirmUrl']?.toString() ?? '');
-      final confirmResponse = await http.post(
-        Uri.parse(confirmUrl),
-        headers: _headers(accessToken: accessToken),
-        body: jsonEncode({
-          'size': bytes.length,
-          'contentType': contentType,
-        }),
-      );
-      final uploaded = _parseMapResponse(confirmResponse);
-      return _normalizeUrl(uploaded['url']?.toString() ?? '');
-    }
-
-    final request = http.MultipartRequest('PUT', Uri.parse(uploadUrl));
-    if (ApiConfig.anonKey.isNotEmpty) {
-      request.headers['apikey'] = ApiConfig.anonKey;
-    }
-    request.headers['Authorization'] = 'Bearer $accessToken';
-    request.files
-        .add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
-    final streamed = await request.send();
-    final directResponse = await http.Response.fromStream(streamed);
-    final uploaded = _parseMapResponse(directResponse);
-    if (uploaded['url'] != null) {
-      return _normalizeUrl(uploaded['url'].toString());
-    }
-    return _normalizeUrl('/api/storage/buckets/exercises-media/objects/$key');
-  }
-
-  Future<List<Map<String, dynamic>>> _databaseGet(
-    String table, {
-    required String accessToken,
-    Map<String, String>? queryParameters,
-  }) async {
-    final response = await http.get(
-      _dbUri(table, queryParameters),
-      headers: _headers(accessToken: accessToken),
-    );
-    return _parseListResponse(response);
-  }
-
-  Future<List<Map<String, dynamic>>> _databasePost(
-    String table, {
-    required String accessToken,
-    required List<Map<String, dynamic>> rows,
-  }) async {
-    final response = await http.post(
-      _dbUri(table),
-      headers: {
-        ..._headers(accessToken: accessToken),
-        'Prefer': 'return=representation',
-      },
-      body: jsonEncode(rows),
-    );
-    return _parseListResponse(response);
-  }
-
-  Future<List<Map<String, dynamic>>> _databasePatch(
-    String table, {
-    required String accessToken,
-    required Map<String, dynamic> body,
-    required Map<String, String> queryParameters,
-  }) async {
-    final response = await http.patch(
-      _dbUri(table, queryParameters),
-      headers: {
-        ..._headers(accessToken: accessToken),
-        'Prefer': 'return=representation',
-      },
-      body: jsonEncode(body),
-    );
-    return _parseListResponse(response);
-  }
-
-  Future<void> _databaseDelete(
-    String table, {
-    required String accessToken,
-    required Map<String, String> queryParameters,
-  }) async {
-    final response = await http.delete(
-      _dbUri(table, queryParameters),
-      headers: _headers(accessToken: accessToken),
-    );
-    if (response.statusCode >= 400) {
-      throw Exception(_extractErrorMessage(response));
-    }
-  }
-
-  Map<String, dynamic> _parseMapResponse(http.Response response) {
-    if (response.statusCode >= 400) {
-      throw Exception(_extractErrorMessage(response));
-    }
-    final body = response.body.trim();
-    if (body.isEmpty) return {};
-    if (body.startsWith('<!DOCTYPE html') || body.startsWith('<html')) {
-      throw Exception('Insforge devolvió HTML en lugar de JSON.');
-    }
-    final decoded = jsonDecode(body);
-    if (decoded is Map<String, dynamic>) return decoded;
-    throw Exception('La respuesta del backend no tiene el formato esperado.');
-  }
-
-  List<Map<String, dynamic>> _parseListResponse(http.Response response) {
-    if (response.statusCode >= 400) {
-      throw Exception(_extractErrorMessage(response));
-    }
-    final body = response.body.trim();
-    if (body.isEmpty) return [];
-    if (body.startsWith('<!DOCTYPE html') || body.startsWith('<html')) {
-      throw Exception('Insforge devolvió HTML en lugar de JSON.');
-    }
-    final decoded = jsonDecode(body);
-    if (decoded is List) {
-      return decoded
-          .whereType<Map>()
-          .map((row) => Map<String, dynamic>.from(row))
-          .toList();
-    }
-    if (decoded is Map<String, dynamic> && decoded['data'] is List) {
-      return (decoded['data'] as List)
-          .whereType<Map>()
-          .map((row) => Map<String, dynamic>.from(row))
-          .toList();
-    }
-    return [];
-  }
-
-  String _extractErrorMessage(http.Response response) {
-    final body = response.body.trim();
-    if (body.isEmpty) {
-      return 'Error ${response.statusCode} del backend.';
-    }
-    if (body.startsWith('<!DOCTYPE html') || body.startsWith('<html')) {
-      return 'Ruta no encontrada en Insforge (${response.statusCode}).';
-    }
-    try {
-      final decoded = jsonDecode(body);
-      if (decoded is Map<String, dynamic>) {
-        return decoded['message']?.toString() ??
-            decoded['error']?.toString() ??
-            'Error ${response.statusCode} del backend.';
-      }
-    } catch (_) {
-      return body;
-    }
-    return 'Error ${response.statusCode} del backend.';
-  }
-
-  String _normalizeUrl(String url) {
-    if (url.isEmpty) return url;
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      return url;
-    }
-    return '${ApiConfig.baseUrl}$url';
+    final client = _data(accessToken).client;
+    final key = filename.startsWith('exercises/')
+        ? filename
+        : 'exercises/$filename';
+    await client.storage.from(ApiConfig.mediaBucket).uploadBinary(
+          key,
+          bytes,
+          fileOptions: FileOptions(
+            contentType: contentType,
+            upsert: true,
+          ),
+        );
+    return client.storage.from(ApiConfig.mediaBucket).getPublicUrl(key);
   }
 }

@@ -1,52 +1,20 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import 'package:calistenia_app/core/config/api_config.dart';
+import 'package:calistenia_app/core/api/supabase_data.dart';
 
 class ApiClient {
   ApiClient({
     String? accessToken,
     String? userId,
-  })  : _accessToken = accessToken,
-        _userId = userId,
-        _baseUrl = ApiConfig.baseUrl;
+  })  : _userId = userId,
+        _data = SupabaseData(accessToken: accessToken);
 
-  final String _baseUrl;
-  final String? _accessToken;
   final String? _userId;
-
-  Map<String, String> get _headers {
-    final map = <String, String>{
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    };
-    if (ApiConfig.anonKey.isNotEmpty) {
-      map['apikey'] = ApiConfig.anonKey;
-    }
-    final authToken = _accessToken ?? ApiConfig.anonKey;
-    if (authToken.isNotEmpty) {
-      map['Authorization'] = 'Bearer $authToken';
-    }
-    return map;
-  }
-
-  Uri _databaseUri(
-    String table, {
-    Map<String, String>? queryParams,
-  }) {
-    return Uri.parse('$_baseUrl/api/database/records/$table').replace(
-      queryParameters: queryParams,
-    );
-  }
+  final SupabaseData _data;
 
   Future<List<Map<String, dynamic>>> _databaseGet(
     String table, {
     Map<String, String>? queryParams,
-  }) async {
-    final response = await http.get(
-      _databaseUri(table, queryParams: queryParams),
-      headers: _headers,
-    );
-    return _parseListResponse(response);
+  }) {
+    return _data.get(table, queryParams: queryParams);
   }
 
   Future<List<Map<String, dynamic>>> _databasePost(
@@ -54,20 +22,13 @@ class ApiClient {
     List<Map<String, dynamic>> rows, {
     bool returnRepresentation = true,
     bool mergeDuplicates = false,
-  }) async {
-    final headers = <String, String>{..._headers};
-    final preferValues = <String>[];
-    if (mergeDuplicates) preferValues.add('resolution=merge-duplicates');
-    if (returnRepresentation) preferValues.add('return=representation');
-    if (preferValues.isNotEmpty) {
-      headers['Prefer'] = preferValues.join(',');
-    }
-    final response = await http.post(
-      _databaseUri(table),
-      headers: headers,
-      body: jsonEncode(rows),
+  }) {
+    return _data.post(
+      table,
+      rows,
+      returnRepresentation: returnRepresentation,
+      mergeDuplicates: mergeDuplicates,
     );
-    return _parseListResponse(response);
   }
 
   Future<List<Map<String, dynamic>>> _databasePatch(
@@ -75,150 +36,32 @@ class ApiClient {
     Map<String, dynamic> body, {
     Map<String, String>? queryParams,
     bool returnRepresentation = true,
-  }) async {
-    final headers = <String, String>{..._headers};
-    if (returnRepresentation) {
-      headers['Prefer'] = 'return=representation';
-    }
-    final response = await http.patch(
-      _databaseUri(table, queryParams: queryParams),
-      headers: headers,
-      body: jsonEncode(body),
+  }) {
+    return _data.patch(
+      table,
+      body,
+      queryParams: queryParams,
+      returnRepresentation: returnRepresentation,
     );
-    return _parseListResponse(response);
   }
 
   Future<List<Map<String, dynamic>>> _databaseDelete(
     String table, {
     Map<String, String>? queryParams,
     bool returnRepresentation = false,
-  }) async {
-    final headers = <String, String>{..._headers};
-    if (returnRepresentation) {
-      headers['Prefer'] = 'return=representation';
-    }
-    final response = await http.delete(
-      _databaseUri(table, queryParams: queryParams),
-      headers: headers,
+  }) {
+    return _data.delete(
+      table,
+      queryParams: queryParams,
+      returnRepresentation: returnRepresentation,
     );
-    return _parseListResponse(response, allowEmptySuccess: true);
   }
 
   Future<List<Map<String, dynamic>>> _databaseRpc(
     String functionName, {
     Map<String, dynamic>? args,
-  }) async {
-    final response = await http.post(
-      Uri.parse('$_baseUrl/api/database/rpc/$functionName'),
-      headers: _headers,
-      body: jsonEncode(args ?? const <String, dynamic>{}),
-    );
-    if (response.statusCode >= 400) {
-      throw Exception(_extractErrorMessage(response));
-    }
-    final body = response.body.trim();
-    if (body.isEmpty) return [];
-    final decoded = jsonDecode(body);
-    if (decoded is List) {
-      return decoded
-          .whereType<Map>()
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
-    }
-    if (decoded is Map<String, dynamic>) {
-      // InsForge a veces devuelve un solo objeto en vez de lista.
-      if (decoded.containsKey('teacher_user_id') ||
-          decoded.containsKey('followers_count')) {
-        return [decoded];
-      }
-      return _parseListResponse(response);
-    }
-    throw Exception('Respuesta RPC no válida del backend.');
-  }
-
-  List<Map<String, dynamic>> _parseListResponse(
-    http.Response response, {
-    bool allowEmptySuccess = false,
   }) {
-    final body = response.body.trim();
-    if (response.statusCode >= 400) {
-      throw Exception(_extractErrorMessage(response));
-    }
-    if (body.isEmpty) {
-      return allowEmptySuccess ? [] : [];
-    }
-    if (body.startsWith('<!DOCTYPE html') || body.startsWith('<html')) {
-      throw Exception(
-        'El backend devolvió HTML en vez de JSON. Revisa la ruta consultada.',
-      );
-    }
-    final decoded = jsonDecode(body);
-    if (decoded is List) {
-      return decoded
-          .whereType<Map>()
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
-    }
-    if (decoded is Map<String, dynamic>) {
-      final data = decoded['data'];
-      if (data is List) {
-        return data
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-      }
-      // Algunos endpoints/instalaciones devuelven { rows: [...] }.
-      final rows = decoded['rows'];
-      if (rows is List) {
-        return rows
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-      }
-      // Otros formatos comunes: { result: [...] } o { items: [...] }.
-      for (final key in const ['result', 'items', 'records']) {
-        final v = decoded[key];
-        if (v is List) {
-          return v
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
-        }
-      }
-      // Fallback: si hay alguna lista en el primer nivel, úsala.
-      for (final entry in decoded.entries) {
-        final v = entry.value;
-        if (v is List) {
-          final mapped = v
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList();
-          if (mapped.isNotEmpty || v.isEmpty) return mapped;
-        }
-      }
-    }
-    throw Exception('Respuesta no válida del backend.');
-  }
-
-  String _extractErrorMessage(http.Response response) {
-    final body = response.body.trim();
-    if (body.isEmpty) {
-      return 'Error ${response.statusCode} del backend.';
-    }
-    if (body.startsWith('<!DOCTYPE html') || body.startsWith('<html')) {
-      return 'Ruta no encontrada en Insforge (${response.statusCode}).';
-    }
-    try {
-      final decoded = jsonDecode(body);
-      if (decoded is Map<String, dynamic>) {
-        return decoded['message'] as String? ??
-            decoded['error'] as String? ??
-            'Error ${response.statusCode} del backend.';
-      }
-    } catch (_) {
-      return body;
-    }
-    return 'Error ${response.statusCode} del backend.';
+    return _data.rpc(functionName, args: args);
   }
 
   String _requireUserId() {
@@ -469,7 +312,7 @@ class ApiClient {
     return _databaseGet('routines', queryParams: params);
   }
 
-  /// True si la fila de `routines` pertenece al usuario (varias claves según API/Insforge).
+  /// True si la fila de `routines` pertenece al usuario (varias claves según API).
   /// IDs en filas de `routine_assignments` (snake_case / camelCase / embed).
   static String? assignmentRoutineId(Map<String, dynamic> a) {
     final v = a['routine_id'] ?? a['routineId'];
@@ -1724,9 +1567,7 @@ class ApiClient {
   }
 
   Future<List<Map<String, dynamic>>> getAssignedRoutines() async {
-    // Nota: en algunos despliegues de Insforge el "select" con embedding
-    // devuelve metadatos (relationship/embedding/cardinality) en vez de filas.
-    // Por eso hacemos 2 pasos: assignments -> (routines + teachers) por ids.
+    // 2 pasos: assignments -> (routines + teachers) por ids (evita embeds frágiles).
     final assignments = await getRoutineAssignments(
       asTeacher: false,
       status: 'active',
@@ -1918,7 +1759,7 @@ class ApiClient {
     return list.first;
   }
 
-  /// Preferencias de notificaciones del usuario (Insforge).
+  /// Preferencias de notificaciones del usuario.
   Future<Map<String, dynamic>> getNotificationPreferences() async {
     final profile = await getCurrentUserProfile();
     return {
@@ -1927,7 +1768,7 @@ class ApiClient {
     };
   }
 
-  /// Actualiza preferencias de notificaciones en Insforge.
+  /// Actualiza preferencias de notificaciones.
   Future<void> updateNotificationPreferences({
     required bool notifyMessageReply,
     required bool notifyRoutineProposed,
@@ -1944,8 +1785,7 @@ class ApiClient {
   }
 
   Future<String?> uploadAvatar(List<int> fileBytes, String mimeType) async {
-    // El proyecto actual no tiene bucket de avatars creado en Insforge.
-    // Devolvemos null para que la UI pueda informar sin romperse.
+    // Bucket de avatars aún no provisionado; UI tolera null.
     if (fileBytes.isEmpty || mimeType.isEmpty) return null;
     return null;
   }
