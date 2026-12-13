@@ -1,0 +1,33 @@
+# Orden de import public.* (FK-safe) hacia calistry
+# Prerrequisito: auth.users (+ identities) con los mismos UUIDs
+
+1. users
+2. exercises
+3. routines
+4. routine_exercises
+5. teacher_applications
+6. teacher_follows
+7. teacher_likes
+8. teacher_groups
+9. teacher_group_members
+10. teacher_student_links
+11. conversations
+12. conversation_participants
+13. messages
+14. group_conversations
+15. group_conversation_participants
+16. group_messages
+17. live_classes
+18. live_class_participants
+19. live_class_chat_messages
+20. routine_assignments
+21. exercise_submissions
+22. user_favorites
+23. user_progress
+24. planning_slots
+25. admin_logs
+
+# Notas
+# - exercise_submissions.published_exercise_id → exercises (nullable)
+# - live_classes.group_id → teacher_groups (nullable)
+# - Si alguna tabla InsForge no existe en calistry, documentar y saltar
