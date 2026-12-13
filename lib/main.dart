@@ -18,6 +18,8 @@ Future<void> main() async {
     publishableKey: ApiConfig.anonKey,
     authOptions: const FlutterAuthClientOptions(
       authFlowType: AuthFlowType.pkce,
+      detectSessionInUri: true,
+      autoRefreshToken: true,
     ),
   );
 

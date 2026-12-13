@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
 import 'package:calistenia_app/core/api/api_providers.dart';
 import 'package:calistenia_app/features/auth/data/auth_storage.dart';
 import 'package:calistenia_app/features/auth/data/supabase_auth_api.dart';
@@ -20,10 +23,18 @@ final authControllerProvider = ChangeNotifierProvider<AuthController>((ref) {
 
 class AuthController extends ChangeNotifier {
   AuthController(this._ref) {
+    _authSub = _ref.read(authApiProvider).onAuthStateChange.listen(
+      (data) {
+        unawaited(_onSupabaseAuthEvent(data.event));
+      },
+      onError: (_) {},
+    );
     _bootstrap();
   }
 
   final Ref _ref;
+  StreamSubscription? _authSub;
+  bool _handlingAuthEvent = false;
 
   AuthStatus _status = AuthStatus.loading;
   AuthSession? _session;
@@ -42,6 +53,12 @@ class AuthController extends ChangeNotifier {
     return kIsWeb && (role == 'admin' || role == 'moderator');
   }
 
+  @override
+  void dispose() {
+    unawaited(_authSub?.cancel());
+    super.dispose();
+  }
+
   Future<void> signInWithEmail({
     required String email,
     required String password,
@@ -55,10 +72,29 @@ class AuthController extends ChangeNotifier {
         email: email,
         password: password,
       );
-      await authApi.ensureUserRecord(session);
-      final hydratedSession = await authApi.hydrateSessionRole(session);
-      await storage.saveSession(hydratedSession);
-      _applySession(hydratedSession);
+      await _persistHydrated(authApi, storage, session);
+    } catch (e) {
+      _clearSessionState();
+      _setError(e.toString());
+    } finally {
+      _setBusy(false);
+    }
+  }
+
+  Future<void> signUpWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    _setBusy(true);
+    _setError(null);
+    try {
+      final authApi = _ref.read(authApiProvider);
+      final storage = _ref.read(authStorageProvider);
+      final session = await authApi.signUpWithEmail(
+        email: email,
+        password: password,
+      );
+      await _persistHydrated(authApi, storage, session);
     } catch (e) {
       _clearSessionState();
       _setError(e.toString());
@@ -74,15 +110,18 @@ class AuthController extends ChangeNotifier {
       final authApi = _ref.read(authApiProvider);
       final storage = _ref.read(authStorageProvider);
       final session = await authApi.signInWithGoogle();
-      await authApi.ensureUserRecord(session);
-      final hydratedSession = await authApi.hydrateSessionRole(session);
-      await storage.saveSession(hydratedSession);
-      _applySession(hydratedSession);
+      if (session == null) {
+        // Web: redirect en curso. La sesión llega en reload / onAuthStateChange.
+        return;
+      }
+      await _persistHydrated(authApi, storage, session);
     } catch (e) {
       _clearSessionState();
       _setError(e.toString());
     } finally {
-      _setBusy(false);
+      if (!kIsWeb || _session != null) {
+        _setBusy(false);
+      }
     }
   }
 
@@ -106,14 +145,23 @@ class AuthController extends ChangeNotifier {
     _setBusy(true);
     _setError(null);
     try {
+      final authApi = _ref.read(authApiProvider);
       final storage = _ref.read(authStorageProvider);
+
+      // 1) Sesión ya en el cliente Supabase (OAuth web / recoverSession).
+      final clientSession = authApi.currentClientSession();
+      if (clientSession != null) {
+        await _persistHydrated(authApi, storage, clientSession);
+        return;
+      }
+
+      // 2) Sesión propia en AuthStorage → validar / refresh.
       final storedSession = await storage.readSession();
       if (storedSession == null || storedSession.refreshToken.isEmpty) {
         _clearSessionState();
         return;
       }
 
-      final authApi = _ref.read(authApiProvider);
       try {
         final currentUser =
             await authApi.getCurrentUser(storedSession.accessToken);
@@ -122,17 +170,11 @@ class AuthController extends ChangeNotifier {
           refreshToken: storedSession.refreshToken,
           user: currentUser,
         );
-        await authApi.ensureUserRecord(session);
-        final hydratedSession = await authApi.hydrateSessionRole(session);
-        await storage.saveSession(hydratedSession);
-        _applySession(hydratedSession);
+        await _persistHydrated(authApi, storage, session);
       } catch (_) {
         final refreshed =
             await authApi.refreshSession(storedSession.refreshToken);
-        await authApi.ensureUserRecord(refreshed);
-        final hydratedSession = await authApi.hydrateSessionRole(refreshed);
-        await storage.saveSession(hydratedSession);
-        _applySession(hydratedSession);
+        await _persistHydrated(authApi, storage, refreshed);
       }
     } catch (e) {
       await _ref.read(authStorageProvider).clear();
@@ -141,6 +183,52 @@ class AuthController extends ChangeNotifier {
     } finally {
       _setBusy(false);
     }
+  }
+
+  Future<void> _onSupabaseAuthEvent(AuthChangeEvent event) async {
+    if (_handlingAuthEvent) return;
+    if (event != AuthChangeEvent.signedIn &&
+        event != AuthChangeEvent.tokenRefreshed) {
+      if (event == AuthChangeEvent.signedOut && isAuthenticated) {
+        await _ref.read(authStorageProvider).clear();
+        _clearSessionState();
+      }
+      return;
+    }
+
+    final authApi = _ref.read(authApiProvider);
+    final clientSession = authApi.currentClientSession();
+    if (clientSession == null) return;
+    if (_session?.accessToken == clientSession.accessToken &&
+        _session?.user.role != 'authenticated' &&
+        _session?.user.role.isNotEmpty == true) {
+      return;
+    }
+
+    _handlingAuthEvent = true;
+    try {
+      await _persistHydrated(
+        authApi,
+        _ref.read(authStorageProvider),
+        clientSession,
+      );
+    } catch (_) {
+      // No tumbar UI por un evento de sync; el usuario puede reintentar.
+    } finally {
+      _handlingAuthEvent = false;
+      _setBusy(false);
+    }
+  }
+
+  Future<void> _persistHydrated(
+    SupabaseAuthApi authApi,
+    AuthStorage storage,
+    AuthSession session,
+  ) async {
+    await authApi.ensureUserRecord(session);
+    final hydratedSession = await authApi.hydrateSessionRole(session);
+    await storage.saveSession(hydratedSession);
+    _applySession(hydratedSession);
   }
 
   void _applySession(AuthSession session) {

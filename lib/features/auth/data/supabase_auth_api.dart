@@ -1,12 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 import 'package:calistenia_app/core/config/api_config.dart';
 import 'package:calistenia_app/core/api/supabase_data.dart';
 import 'package:calistenia_app/features/auth/domain/models/auth_session.dart';
 
-/// Auth contra Supabase Auth. Email/password listo; OAuth Google parcial (Fase 3).
+/// Auth contra Supabase Auth (email/password + Google OAuth PKCE).
 class SupabaseAuthApi {
   GoTrueClient get _auth => Supabase.instance.client.auth;
+
+  /// Sesión ya materializada por `supabase_flutter` (storage / detectSessionInUri).
+  AuthSession? currentClientSession() {
+    final session = _auth.currentSession;
+    if (session == null) return null;
+    try {
+      return _sessionFromSupabase(session);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Stream<AuthState> get onAuthStateChange => _auth.onAuthStateChange;
 
   Future<AuthSession> signInWithEmail({
     required String email,
@@ -25,10 +40,55 @@ class SupabaseAuthApi {
     }
   }
 
-  /// Estructura lista para Fase 3: requiere Google provider + redirect URLs
-  /// en el dashboard de Supabase. En web/móvil abre el flujo OAuth.
-  Future<AuthSession> signInWithGoogle() async {
+  /// Alta email/password. Si el proyecto exige confirmar email, [session] puede
+  /// ser null y se lanza un mensaje claro (sin sesión usable aún).
+  Future<AuthSession> signUpWithEmail({
+    required String email,
+    required String password,
+  }) async {
     try {
+      final response = await _auth.signUp(
+        email: email.trim(),
+        password: password,
+      );
+      if (response.session == null) {
+        throw Exception(
+          'Cuenta creada. Revisa tu correo para confirmarla antes de entrar.',
+        );
+      }
+      return _sessionFromSupabase(response.session);
+    } on AuthException catch (e) {
+      throw Exception(e.message);
+    } catch (e) {
+      if (e is Exception) rethrow;
+      throw Exception(_networkFailureHint(technicalDetail: e.toString()));
+    }
+  }
+
+  /// Abre el flujo OAuth de Google (PKCE).
+  ///
+  /// - **Web**: navega en la misma pestaña (`_self`); la sesión llega tras el
+  ///   redirect vía `detectSessionInUri` al recargar la app.
+  /// - **Móvil**: deep link + `onAuthStateChange`; este método espera la sesión.
+  Future<AuthSession?> signInWithGoogle() async {
+    try {
+      if (kIsWeb) {
+        final launched = await _auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: _redirectUri,
+          authScreenLaunchMode: LaunchMode.platformDefault,
+        );
+        if (!launched) {
+          throw Exception('No se pudo abrir el login con Google.');
+        }
+        // Full-page redirect: no hay sesión en este ciclo de vida.
+        return null;
+      }
+
+      final sessionFuture = _waitForSignedInSession(
+        timeout: const Duration(minutes: 2),
+      );
+
       final launched = await _auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: _redirectUri,
@@ -38,22 +98,15 @@ class SupabaseAuthApi {
         throw Exception('No se pudo abrir el login con Google.');
       }
 
-      // Tras el redirect, supabase_flutter recupera la sesión (deep link / hash).
-      // Esperamos un momento a que el cliente la materialice.
-      for (var i = 0; i < 40; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 250));
-        final session = _auth.currentSession;
-        if (session != null) {
-          return _sessionFromSupabase(session);
-        }
-      }
-      throw Exception(
-        'Google OAuth iniciado, pero no llegó la sesión. '
-        'Fase 3: configura el provider Google y las Redirect URLs en Supabase '
-        '(p. ej. ${ApiConfig.authRedirectUri} y la URL de auth.html en web).',
-      );
+      return await sessionFuture;
     } on AuthException catch (e) {
       throw Exception(e.message);
+    } on TimeoutException {
+      throw Exception(
+        'Google OAuth no devolvió sesión a tiempo. '
+        'Comprueba Redirect URLs y el provider Google en Supabase '
+        '(redirect: $_redirectUri).',
+      );
     }
   }
 
@@ -75,17 +128,6 @@ class SupabaseAuthApi {
       return _userFromSupabase(current);
     }
 
-    // Token distinto al de la sesión actual: consulta user con ese JWT.
-    final client = SupabaseClient(
-      ApiConfig.baseUrl,
-      ApiConfig.anonKey,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    final user = client.auth.currentUser;
-    if (user != null) {
-      return _userFromSupabase(user);
-    }
-
     final response = await _auth.getUser(accessToken);
     final fetched = response.user;
     if (fetched == null) {
@@ -102,6 +144,7 @@ class SupabaseAuthApi {
     }
   }
 
+  /// Garantiza fila en `public.users` (trigger DB + upsert cliente).
   Future<void> ensureUserRecord(AuthSession session) async {
     final data = SupabaseData(accessToken: session.accessToken);
     final existing = await data.get(
@@ -117,16 +160,29 @@ class SupabaseAuthApi {
         ? session.user.email.split('@').first
         : session.user.email;
 
-    await data.post(
-      'users',
-      [
-        {
-          'id': session.user.id,
-          'email': session.user.email,
-          'username': username,
-        }
-      ],
-    );
+    try {
+      await data.post(
+        'users',
+        [
+          {
+            'id': session.user.id,
+            'email': session.user.email,
+            'username': username,
+          }
+        ],
+        mergeDuplicates: true,
+      );
+    } catch (_) {
+      // Carrera con trigger on_auth_user_created: re-lee.
+      final again = await data.get(
+        'users',
+        queryParams: {
+          'id': 'eq.${session.user.id}',
+          'limit': '1',
+        },
+      );
+      if (again.isEmpty) rethrow;
+    }
   }
 
   Future<AuthSession> hydrateSessionRole(AuthSession session) async {
@@ -152,6 +208,37 @@ class SupabaseAuthApi {
         providers: session.user.providers,
       ),
     );
+  }
+
+  Future<AuthSession> _waitForSignedInSession({
+    required Duration timeout,
+  }) async {
+    final existing = _auth.currentSession;
+    if (existing != null) {
+      return _sessionFromSupabase(existing);
+    }
+
+    final completer = Completer<AuthSession>();
+    late final StreamSubscription<AuthState> sub;
+    sub = _auth.onAuthStateChange.listen((data) {
+      if (completer.isCompleted) return;
+      if (data.event == AuthChangeEvent.signedIn && data.session != null) {
+        try {
+          completer.complete(_sessionFromSupabase(data.session));
+        } catch (e, st) {
+          completer.completeError(e, st);
+        }
+      }
+      if (data.event == AuthChangeEvent.signedOut) {
+        // Ignorar; el usuario puede cancelar y reintentar.
+      }
+    });
+
+    try {
+      return await completer.future.timeout(timeout);
+    } finally {
+      await sub.cancel();
+    }
   }
 
   AuthSession _sessionFromSupabase(Session? session) {
@@ -192,6 +279,8 @@ class SupabaseAuthApi {
     );
   }
 
+  /// Web → origen + `/auth.html` (allow-list en Dashboard).
+  /// Móvil → `com.alvaro.calisteniaapp://auth-callback`.
   String get _redirectUri {
     if (!kIsWeb) return ApiConfig.authRedirectUri;
     final resolved = Uri.base.resolve('auth.html');

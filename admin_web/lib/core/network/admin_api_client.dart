@@ -1,5 +1,6 @@
-import 'dart:typed_data';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../admin_config.dart';
@@ -11,6 +12,16 @@ class AdminApiClient {
 
   SupabaseData _data(String accessToken) =>
       SupabaseData(accessToken: accessToken);
+
+  AdminSession? currentClientSession() {
+    final session = _auth.currentSession;
+    if (session == null) return null;
+    try {
+      return _sessionFromSupabase(session);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<AdminSession> signInWithEmail({
     required String email,
@@ -28,8 +39,8 @@ class AdminApiClient {
     }
   }
 
-  /// OAuth Google: estructura lista; completar provider + redirects en Fase 3.
-  Future<AdminSession> signInWithGoogle() async {
+  /// Google OAuth (PKCE). En web: redirect full-page → sesión tras reload.
+  Future<AdminSession?> signInWithGoogle() async {
     try {
       final redirectUri = Uri(
         scheme: Uri.base.scheme,
@@ -38,6 +49,21 @@ class AdminApiClient {
         path: Uri.base.resolve('auth.html').path,
       ).toString();
 
+      if (kIsWeb) {
+        final launched = await _auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: redirectUri,
+          authScreenLaunchMode: LaunchMode.platformDefault,
+        );
+        if (!launched) {
+          throw Exception('No se pudo abrir el login con Google.');
+        }
+        return null;
+      }
+
+      final sessionFuture = _waitForSignedInSession(
+        timeout: const Duration(minutes: 2),
+      );
       final launched = await _auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: redirectUri,
@@ -46,22 +72,40 @@ class AdminApiClient {
       if (!launched) {
         throw Exception('No se pudo abrir el login con Google.');
       }
-
-      for (var i = 0; i < 40; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 250));
-        final session = _auth.currentSession;
-        if (session != null) {
-          final base = _sessionFromSupabase(session);
-          return _buildAdminSession(base);
-        }
-      }
-      throw Exception(
-        'Google OAuth iniciado sin sesión. '
-        'Fase 3: configura Google y Redirect URLs en Supabase '
-        '(incluida la URL de auth.html del admin).',
-      );
+      final base = await sessionFuture;
+      return _buildAdminSession(base);
     } on AuthException catch (e) {
       throw Exception(e.message);
+    } on TimeoutException {
+      throw Exception(
+        'Google OAuth sin sesión. Configura Google + Redirect URLs '
+        '(auth.html del admin) en el Dashboard de Supabase.',
+      );
+    }
+  }
+
+  Future<AdminSession> _waitForSignedInSession({
+    required Duration timeout,
+  }) async {
+    final existing = _auth.currentSession;
+    if (existing != null) return _sessionFromSupabase(existing);
+
+    final completer = Completer<AdminSession>();
+    late final StreamSubscription<AuthState> sub;
+    sub = _auth.onAuthStateChange.listen((data) {
+      if (completer.isCompleted) return;
+      if (data.event == AuthChangeEvent.signedIn && data.session != null) {
+        try {
+          completer.complete(_sessionFromSupabase(data.session));
+        } catch (e, st) {
+          completer.completeError(e, st);
+        }
+      }
+    });
+    try {
+      return await completer.future.timeout(timeout);
+    } finally {
+      await sub.cancel();
     }
   }
 
@@ -97,7 +141,8 @@ class AdminApiClient {
   }
 
   Future<void> ensureUserRecord(AdminSession session) async {
-    final existing = await _data(session.accessToken).get(
+    final data = _data(session.accessToken);
+    final existing = await data.get(
       'users',
       queryParams: {
         'id': 'eq.${session.user.id}',
@@ -110,16 +155,28 @@ class AdminApiClient {
         ? session.user.email.split('@').first
         : session.user.email;
 
-    await _data(session.accessToken).post(
-      'users',
-      [
-        {
-          'id': session.user.id,
-          'email': session.user.email,
-          'username': username,
-        }
-      ],
-    );
+    try {
+      await data.post(
+        'users',
+        [
+          {
+            'id': session.user.id,
+            'email': session.user.email,
+            'username': username,
+          }
+        ],
+        mergeDuplicates: true,
+      );
+    } catch (_) {
+      final again = await data.get(
+        'users',
+        queryParams: {
+          'id': 'eq.${session.user.id}',
+          'limit': '1',
+        },
+      );
+      if (again.isEmpty) rethrow;
+    }
   }
 
   Future<AdminUser> getCurrentAdminUser(String accessToken) async {

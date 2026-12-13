@@ -45,9 +45,18 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Deep link OAuth / magic link (app_links + Supabase detectSessionInUri) -->
+            <intent-filter android:label="calistry_auth">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="com.alvaro.calisteniaapp"
+                    android:host="auth-callback" />
+            </intent-filter>
         </activity>
 
-        <!-- OAuth (flutter_web_auth_2): debe coincidir con AUTH_CALLBACK_SCHEME / authRedirectUri en Dart -->
+        <!-- Compat flutter_web_auth_2 (mismo scheme que AUTH_CALLBACK_SCHEME) -->
         <activity
             android:name="com.linusu.flutter_web_auth_2.CallbackActivity"
             android:exported="true">

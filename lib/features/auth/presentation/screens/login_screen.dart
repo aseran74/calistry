@@ -21,6 +21,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   final _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   String? _appVersionLine;
+  bool _isSignUp = false;
   late final AnimationController _enter;
   late final Animation<double> _fade;
   late final Animation<Offset> _slide;
@@ -65,10 +66,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    await ref.read(authControllerProvider).signInWithEmail(
-          email: _emailController.text.trim(),
-          password: _passwordController.text,
-        );
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+    final auth = ref.read(authControllerProvider);
+    if (_isSignUp) {
+      await auth.signUpWithEmail(email: email, password: password);
+    } else {
+      await auth.signInWithEmail(email: email, password: password);
+    }
   }
 
   @override
@@ -310,8 +315,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           prefixIcon: Icon(Icons.lock_outline),
         ),
         validator: (value) {
-          if ((value ?? '').isEmpty) {
+          final password = value ?? '';
+          if (password.isEmpty) {
             return 'Introduce tu contraseña.';
+          }
+          if (_isSignUp && password.length < 6) {
+            return 'Mínimo 6 caracteres.';
           }
           return null;
         },
@@ -332,11 +341,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     color: Colors.white,
                   ),
                 )
-              : const Icon(Icons.login_rounded),
-          label: const Text('Entrar con correo'),
+              : Icon(_isSignUp ? Icons.person_add_rounded : Icons.login_rounded),
+          label: Text(_isSignUp ? 'Crear cuenta' : 'Entrar con correo'),
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 8),
+      TextButton(
+        onPressed: auth.busy
+            ? null
+            : () => setState(() {
+                  _isSignUp = !_isSignUp;
+                }),
+        child: Text(
+          _isSignUp
+              ? '¿Ya tienes cuenta? Inicia sesión'
+              : '¿No tienes cuenta? Regístrate',
+        ),
+      ),
+      const SizedBox(height: 8),
       SizedBox(
         width: double.infinity,
         height: 48,

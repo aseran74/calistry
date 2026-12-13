@@ -62,6 +62,10 @@ class AdminAuthController extends ChangeNotifier {
   Future<void> signInWithGoogle() async {
     await _runAuthAction(() async {
       final session = await _ref.read(adminApiClientProvider).signInWithGoogle();
+      if (session == null) {
+        // Web: redirect en curso; bootstrap / detectSessionInUri al volver.
+        return;
+      }
       await _persistSession(session);
       _applySession(session);
     });
@@ -87,14 +91,23 @@ class AdminAuthController extends ChangeNotifier {
     _setBusy(true);
     _setError(null);
     try {
+      final api = _ref.read(adminApiClientProvider);
+      final clientSession = api.currentClientSession();
+      if (clientSession != null) {
+        // Reusa refresh para pasar por ensureUserRecord + chequeo de rol admin.
+        final adminSession =
+            await api.refreshSession(clientSession.refreshToken);
+        await _persistSession(adminSession);
+        _applySession(adminSession);
+        return;
+      }
+
       final stored = await _readPersistedSession();
       if (stored == null || stored.refreshToken.isEmpty) {
         _clearSessionState();
         return;
       }
-      final refreshed = await _ref
-          .read(adminApiClientProvider)
-          .refreshSession(stored.refreshToken);
+      final refreshed = await api.refreshSession(stored.refreshToken);
       await _persistSession(refreshed);
       _applySession(refreshed);
     } catch (e) {

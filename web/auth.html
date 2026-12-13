@@ -7,8 +7,8 @@
 <body>
   <p>Completando autenticación…</p>
   <script>
-    // Callback para OAuth (Supabase PKCE: ?code=… o tokens en hash).
-    // Fase 3: asegurar Redirect URLs en el dashboard de Supabase.
+    // Callback OAuth Supabase PKCE (?code=… o #access_token=).
+    // Debe estar en Authentication → Redirect URLs (ver docs/AUTH_SUPABASE_PHASE3.md).
     function postAuthenticationMessage() {
       const href = window.location.href;
       const message = { 'flutter-web-auth-2': href };
