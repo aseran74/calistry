@@ -22,12 +22,14 @@ class ApiClient {
     List<Map<String, dynamic>> rows, {
     bool returnRepresentation = true,
     bool mergeDuplicates = false,
+    String? onConflict,
   }) {
     return _data.post(
       table,
       rows,
       returnRepresentation: returnRepresentation,
       mergeDuplicates: mergeDuplicates,
+      onConflict: onConflict,
     );
   }
 
@@ -94,7 +96,8 @@ class ApiClient {
       params['difficulty'] = 'eq.$difficulty';
     }
     if (muscleGroup != null && muscleGroup.isNotEmpty) {
-      params['muscle_groups'] = 'like.*$muscleGroup*';
+      // text[]: contains (PostgREST cs), no like sobre array.
+      params['muscle_groups'] = 'cs.{$muscleGroup}';
     }
     final ownerFilter =
         ownerUserId != null && ownerUserId.isNotEmpty ? ownerUserId : null;
@@ -378,23 +381,7 @@ class ApiClient {
     final byParam = await getRoutines(userId: userId, limit: limit);
     take(byParam);
 
-    // 2) OR por varias columnas de propietario (si existen en el esquema)
-    try {
-      final orRows = await _databaseGet(
-        'routines',
-        queryParams: {
-          'limit': limit.toString(),
-          'offset': '0',
-          'order': 'created_at.desc',
-          'or': '(user_id.eq.$userId,owner_user_id.eq.$userId,profile_id.eq.$userId,author_id.eq.$userId)',
-        },
-      );
-      take(orRows.where((row) => routineRowBelongsToUser(row, userId)).toList());
-    } catch (_) {
-      // Columnas distintas o sintaxis no soportada: ignorar
-    }
-
-    // 3) Lista amplia con JWT + filtro local (RLS suele limitar filas visibles)
+    // 2) Lista amplia con JWT + filtro local (RLS suele limitar filas visibles)
     try {
       final wide = await _databaseGet(
         'routines',
@@ -1072,6 +1059,7 @@ class ApiClient {
         }
       ],
       mergeDuplicates: true,
+      onConflict: 'group_id,student_user_id',
     );
     if (created.isEmpty) return null;
     return created.first;
@@ -1134,6 +1122,7 @@ class ApiClient {
       toInsert,
       returnRepresentation: false,
       mergeDuplicates: true,
+      onConflict: 'group_conversation_id,user_id',
     );
   }
 
@@ -1207,6 +1196,7 @@ class ApiClient {
       rows,
       returnRepresentation: false,
       mergeDuplicates: true,
+      onConflict: 'routine_id,student_user_id',
     );
   }
 
@@ -1561,6 +1551,7 @@ class ApiClient {
         }
       ],
       mergeDuplicates: true,
+      onConflict: 'routine_id,student_user_id',
     );
     if (created.isEmpty) return null;
     return created.first;

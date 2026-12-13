@@ -50,11 +50,12 @@ class SupabaseData {
     List<Map<String, dynamic>> rows, {
     bool returnRepresentation = true,
     bool mergeDuplicates = false,
+    String? onConflict,
   }) async {
     if (rows.isEmpty) return [];
     final payload = rows.length == 1 ? rows.first : rows;
     dynamic query = mergeDuplicates
-        ? client.from(table).upsert(payload)
+        ? client.from(table).upsert(payload, onConflict: onConflict)
         : client.from(table).insert(payload);
     if (returnRepresentation) {
       query = query.select();
@@ -152,6 +153,9 @@ class SupabaseData {
         case 'in':
           query = query.inFilter(key, _parseInList(raw));
           break;
+        case 'cs':
+          query = query.contains(key, _parseCsList(raw));
+          break;
         case 'is':
           if (raw == 'null') {
             query = query.isFilter(key, null);
@@ -199,6 +203,21 @@ class SupabaseData {
     return trimmed
         .split(',')
         .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .map(_parseScalar)
+        .whereType<Object>()
+        .toList();
+  }
+
+  List<Object> _parseCsList(String raw) {
+    final trimmed = (raw.startsWith('{') && raw.endsWith('}')) ||
+            (raw.startsWith('(') && raw.endsWith(')'))
+        ? raw.substring(1, raw.length - 1)
+        : raw;
+    if (trimmed.isEmpty) return const [];
+    return trimmed
+        .split(',')
+        .map((e) => e.trim().replaceAll('"', ''))
         .where((e) => e.isNotEmpty)
         .map(_parseScalar)
         .whereType<Object>()

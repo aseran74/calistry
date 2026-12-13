@@ -321,9 +321,12 @@ class AdminApiClient {
     required String accessToken,
     required String exerciseId,
   }) async {
-    await _data(accessToken).delete(
+    // Soft delete: evita CASCADE en routine_exercises / user_favorites.
+    await _data(accessToken).patch(
       'exercises',
+      {'is_active': false},
       queryParams: {'id': 'eq.$exerciseId'},
+      returnRepresentation: false,
     );
   }
 
