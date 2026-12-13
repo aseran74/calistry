@@ -52,6 +52,9 @@ linux/packaging/
 .env
 *.env
 
+# Phase 6 migration dumps (PII / password hashes / signed URLs)
+sql/migration_phase6/exports/
+
 # Logs de herramientas / crash
 *.log
 
