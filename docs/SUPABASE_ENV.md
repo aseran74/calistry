@@ -72,7 +72,7 @@ Si prefieres no hardcodear la key en `vercel.json`:
 
 Ver [AUTH_SUPABASE_PHASE3.md](./AUTH_SUPABASE_PHASE3.md). Google OAuth se configura en el Dashboard (no en esta fase de env).
 
-## Fuera de alcance aquí
+## Estado fases
 
-- Migración de usuarios InsForge → Supabase (Fase 6).
-- Apagar InsForge por completo (Fase 7).
+- **Fase 6/7:** cutover a Calistry cerrado; datos InsForge beta abandonados.
+- **Pendiente:** Google OAuth + release a stores/producción.

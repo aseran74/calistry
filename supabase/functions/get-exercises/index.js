@@ -20,7 +20,7 @@ module.exports = async function (request) {
   const offset = Number(url.searchParams.get('offset')) || 0;
 
   const baseUrl = url.origin;
-  const apiKey = request.headers.get('x-insforge-ankey') || request.headers.get('apikey') || auth.slice(7);
+  const apiKey = request.headers.get('apikey') || auth.slice(7);
   const params = new URLSearchParams({ select: '*', is_active: 'eq.true', order: 'name.asc', limit: String(limit), offset: String(offset) });
   if (category) params.set('category', 'eq.' + category);
   if (difficulty) params.set('difficulty', 'eq.' + difficulty);

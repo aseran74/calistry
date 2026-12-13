@@ -1,41 +1,36 @@
-# Estado Fase 6 (2026-12-13)
+# Estado migración / cutover (2026-12-13)
 
-## `supabase_cursor (2).sql`
-
-**Solo schema (DDL).** Sin `INSERT`/`COPY`. Ya cubierto por Fase 1 en calistry.
-
-## Datos migrados a calistry
+## Fase 6 — datos
 
 | Tabla | Filas | Origen |
 |-------|------:|--------|
-| `public.exercises` | 10 (seed demo) | `supabase/migrations/001` vía `02_seed_exercises_from_repo.sql` |
-| resto `public.*` | 0 | — |
-| `auth.users` | 0 | pendiente |
+| `public.exercises` | 10 (seed demo) | `supabase/migrations/001` / seed repo |
+| resto `public.*` | 0 / schema | calistry |
+| `auth.users` | beta vacío | datos InsForge **abandonados** (beta; sin export) |
 
-## Auth users
+`sql/supabase_cursor (2).sql` = **solo schema (DDL)**. Suficiente en calistry.
 
-- **Creados:** 0
-- **Pendientes:** todos los de InsForge (backend **503**, sin export UUID/email)
-- Histórico conocido: `alvaroserr@gmail.com` era `admin` en InsForge (UUID no disponible en dumps locales)
+## Passwords / storage
 
-## Passwords
+- Passwords InsForge no migrables (beta abandonado).
+- Bucket `exercises-media` existe; objetos de prod InsForge no copiados (503) — no bloquea cutover beta.
 
-No migrables. Tras import Auth: reset / magic link / olvidé contraseña. Google: re-login cuando se configure OAuth (final).
+## Fase 7 — cutover **cerrada**
 
-## Storage
+Runtime apunta solo a Supabase Calistry:
 
-Bucket `exercises-media` existe en calistry; **objetos no copiados** (InsForge 503). Script: `scripts/phase6_copy_storage.mjs`.
+| Pieza | Destino |
+|-------|---------|
+| `ApiConfig` / `AdminConfig` | `https://hgljsmvuckrqnaszwyck.supabase.co` |
+| `vercel.json` build | mismos `--dart-define` Calistry |
+| App Android | `com.alvaro.calisteniaapp` + deep link `…://auth-callback` |
+| Versión app | **1.8.2+12** |
 
-## Riesgos residuales
+Restos InsForge obvios en código de runtime (comentarios UI, header `x-insforge-ankey` en functions) limpiados. Skills/docs históricos se conservan.
 
-1. Sin dump de producción: pérdida de datos de negocio hasta que InsForge responda o haya backup.
-2. Seed de 10 ejercicios **no** preserva UUIDs/media de prod.
-3. `service_role` no está en MCP/env local → Auth Admin API pendiente de ejecución humana.
-4. MCP InsForge no usable desde subagente (`needsAuth` / error).
+## Pendiente (fuera de Fase 7)
 
-## Desbloqueo
-
-1. Dashboard InsForge: reactivar instancia `f7s8x5nh` si está suspended.
-2. `npx @insforge/cli@0.2.8 login` + `scripts/phase6_export_insforge.ps1`
-3. `SUPABASE_SERVICE_ROLE_KEY` local → `phase6_create_auth_users.mjs` → import `public_data.sql`
-4. Copiar storage; verificar con `03_verify_counts.sql`
+1. **Google OAuth** (Dashboard Supabase + Google Cloud; Client Secret **no** en repo).
+2. Redirects OAuth (web + `com.alvaro.calisteniaapp://auth-callback`).
+3. Smoke auth Google en Android/web.
+4. **Release stores / producción** (Play Store AAB, etc.) — solo cuando Google OAuth esté listo.

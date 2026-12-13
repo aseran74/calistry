@@ -113,7 +113,7 @@ class _TeacherStudentsScreenState extends ConsumerState<TeacherStudentsScreen> {
     return RoutineAssignmentSchedule.formatAssignmentRow(assignment);
   }
 
-  /// Agrupa enlaces: primero pendientes/rechazados, luego aprobados por group_name (Insforge).
+  /// Agrupa enlaces: primero pendientes/rechazados, luego aprobados por group_name.
   List<Widget> _buildGroupedLinks(ThemeData theme) {
     const pendingStatuses = ['pending', 'rejected'];
     final pending = _links.where((l) => pendingStatuses.contains(l['status']?.toString())).toList();

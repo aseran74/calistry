@@ -15,7 +15,7 @@ module.exports = async function (request) {
   if (!id) return new Response(JSON.stringify({ error: 'Falta query id' }), { status: 400, headers: cors });
 
   const baseUrl = url.origin;
-  const apiKey = request.headers.get('x-insforge-ankey') || request.headers.get('apikey') || auth.slice(7);
+  const apiKey = request.headers.get('apikey') || auth.slice(7);
   try {
     const res = await fetch(baseUrl + '/rest/v1/exercises?id=eq.' + encodeURIComponent(id) + '&select=*', {
       headers: { 'apikey': apiKey, 'Authorization': auth, 'Accept': 'application/json' },

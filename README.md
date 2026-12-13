@@ -68,6 +68,25 @@ flutter run                    # dispositivo por defecto (móvil / escritorio)
 flutter run -d chrome          # web: login único y dashboard según rol (ver arriba)
 ```
 
+## Android (APK / AAB)
+
+- **applicationId / namespace:** `com.alvaro.calisteniaapp`
+- **versión:** `pubspec.yaml` (`versionName+versionCode`, p.ej. `1.8.2+12`)
+- **OAuth deep link:** `com.alvaro.calisteniaapp://auth-callback` (intent-filters en `AndroidManifest.xml`; Google OAuth se configura después)
+- **permisos:** `INTERNET` + `ACCESS_NETWORK_STATE`
+- **release:** R8 minify + shrinkResources (`android/app/build.gradle.kts`); firma vía `android/key.properties`
+
+```bash
+flutter pub get
+# APK de prueba
+flutter build apk --release
+# AAB para Play Console (cuando toque producción)
+flutter build appbundle --release
+```
+
+Salidas típicas: `build/app/outputs/flutter-apk/app-release.apk` y `build/app/outputs/bundle/release/app-release.aab`.
+**No publicar en Play Store** hasta tener Google OAuth listo.
+
 ## Estructura (Pantallas de ejercicios)
 
 - **ExercisesScreen**: lista en grid 2 columnas, filtros por categoría/dificultad, búsqueda con debounce 300 ms, paginación 20 ítems, shimmer de carga.

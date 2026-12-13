@@ -46,7 +46,7 @@ module.exports = async function (request) {
   }
 
   const baseUrl = new URL(request.url).origin;
-  const apiKey = request.headers.get('x-insforge-ankey') || request.headers.get('apikey') || request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') || '';
+  const apiKey = request.headers.get('apikey') || request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') || '';
 
   const userRow = {
     id,

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:calistenia_app/core/api/api_providers.dart';
 
-/// Preferencias de notificaciones (persistidas en Insforge, tabla users).
+/// Preferencias de notificaciones (persistidas en Supabase, tabla users).
 class NotificationPreferences {
   const NotificationPreferences({
     this.notifyMessageReply = true,

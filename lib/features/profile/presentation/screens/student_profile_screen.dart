@@ -5,7 +5,7 @@ import 'package:calistenia_app/core/api/api_providers.dart';
 import 'package:calistenia_app/features/auth/presentation/providers/auth_controller.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
-/// Perfil de un alumno visto por su profesor (datos persistentes Insforge).
+/// Perfil de un alumno visto por su profesor (datos persistentes en Supabase).
 class StudentProfileScreen extends ConsumerStatefulWidget {
   const StudentProfileScreen({super.key, required this.studentUserId});
 

@@ -15,7 +15,7 @@ class AuthUser {
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     return AuthUser(
-      // Insforge / OAuth pueden devolver id como String o no-string.
+      // OAuth / providers pueden devolver id como String o no-string.
       id: json['id']?.toString() ?? '',
       email: json['email']?.toString() ?? '',
       role: json['role'] as String? ?? 'authenticated',

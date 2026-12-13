@@ -17,7 +17,7 @@ module.exports = async function (request) {
   if (!exercise_id) return new Response(JSON.stringify({ error: 'Falta exercise_id' }), { status: 400, headers: cors });
 
   const baseUrl = new URL(request.url).origin;
-  const apiKey = request.headers.get('x-insforge-ankey') || request.headers.get('apikey') || auth.slice(7);
+  const apiKey = request.headers.get('apikey') || auth.slice(7);
   const headers = { 'Content-Type': 'application/json', 'apikey': apiKey, 'Authorization': auth, 'Accept': 'application/json' };
 
   try {

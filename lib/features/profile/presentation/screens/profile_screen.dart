@@ -45,7 +45,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-                'No hay almacenamiento de avatares configurado en Insforge.'),
+                'No hay almacenamiento de avatares configurado en Supabase.'),
           ),
         );
       }

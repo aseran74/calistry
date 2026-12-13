@@ -79,7 +79,7 @@ flutter run -d chrome
 `vercel.json` incluye `--dart-define=API_BASE_URL` / `API_ANON_KEY` / `APP_WEB_BASE_URL` hacia Supabase (anon).  
 **Fase 5 (env / dart-define):** build y defaults apuntan solo a Calistry. Detalle: [`SUPABASE_ENV.md`](./SUPABASE_ENV.md).
 
-## Fases siguientes
+## Fases
 
-- **Fase 6**: migrar usuarios InsForge → Supabase Auth / `public.users`.
-- **Fase 7**: apagar InsForge por completo; limpiar restos en código/comentarios.
+- **Fase 6/7:** cutover InsForge → Supabase **cerrado** (runtime/Vercel solo Calistry; datos beta InsForge abandonados).
+- **Pendiente:** configurar Google OAuth en Dashboard; luego release producción/stores.
