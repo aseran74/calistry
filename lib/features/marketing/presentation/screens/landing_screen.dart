@@ -5,7 +5,7 @@ import 'package:calistenia_app/core/router/route_paths.dart';
 import 'package:calistenia_app/core/theme/clay.dart';
 import 'package:calistenia_app/core/widgets/animated_pitch_icon.dart';
 
-/// Tipografía = theme global (Poppins en [AppTheme]); evita cargar fuentes extra en web.
+/// Usa la tipografía global también en la portada.
 TextStyle _landingStyle(
   BuildContext context, {
   required double fontSize,
@@ -40,8 +40,8 @@ class LandingScreen extends StatefulWidget {
 
   static const _accent = Color(0xFF3DFF9C);
   static const _accentDim = Color(0xFF1A4D35);
-  static const _bg = Color(0xFF070807);
-  static const _surface = Color(0xFF101210);
+  static const _bg = Color(0xFF060D0D);
+  static const _surface = Color(0xFF0E1B1A);
 
   @override
   State<LandingScreen> createState() => _LandingScreenState();
@@ -93,10 +93,13 @@ class _LandingScreenState extends State<LandingScreen> {
                 ),
               ),
               SliverToBoxAdapter(
+                key: _featuresKey,
                 child: _LandingPitchSteps(isNarrow: isNarrow),
               ),
               SliverToBoxAdapter(
-                key: _featuresKey,
+                child: _PoseShowcase(isNarrow: isNarrow),
+              ),
+              SliverToBoxAdapter(
                 child: _FeatureGrid(isNarrow: isNarrow),
               ),
               SliverToBoxAdapter(child: _ClosingCta(isNarrow: isNarrow)),
@@ -128,8 +131,9 @@ class _LandingNav extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 1120),
           child: Row(
             children: [
-              _LogoMark(),
-              const Spacer(),
+              Expanded(
+                  child: Align(
+                      alignment: Alignment.centerLeft, child: _LogoMark())),
               TextButton(
                 onPressed: () => context.go('/login'),
                 child: Text(
@@ -147,7 +151,8 @@ class _LandingNav extends StatelessWidget {
                 style: FilledButton.styleFrom(
                   backgroundColor: LandingScreen._accent,
                   foregroundColor: const Color(0xFF04210F),
-                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -176,7 +181,7 @@ class _LogoMark extends StatelessWidget {
   Widget build(BuildContext context) {
     return Image.asset(
       Clay.logoAsset,
-      height: 56,
+      height: 46,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.high,
       errorBuilder: (_, __, ___) => Text(
@@ -203,162 +208,95 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: isNarrow ? 20 : 48, vertical: 28),
-      child: Center(
+    final width = MediaQuery.sizeOf(context).width;
+    final inset = isNarrow ? 20.0 : 48.0;
+    final photoHeight = (width * .67).clamp(210.0, 330.0);
+    return Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  LandingScreen._surface,
-                  LandingScreen._surface.withValues(alpha: 0.92),
-                  const Color(0xFF0A1610),
-                ],
-              ),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.06),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: LandingScreen._accent.withValues(alpha: 0.08),
-                  blurRadius: 60,
-                  spreadRadius: -8,
-                  offset: const Offset(0, 24),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: -40,
-                    top: -60,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 280,
-                        height: 280,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: LandingScreen._accent.withValues(alpha: 0.07),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: -30,
-                    bottom: -40,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 200,
-                        height: 200,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: LandingScreen._accentDim.withValues(alpha: 0.35),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.all(isNarrow ? 24 : 44),
-                    child: isNarrow
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const _HeroCopy(),
-                              const SizedBox(height: 28),
-                              _HeroActions(onScrollToFeatures: onScrollToFeatures),
-                            ],
-                          )
-                        : Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                flex: 5,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const _HeroCopy(),
-                                    const SizedBox(height: 28),
-                                    _HeroActions(
-                                      onScrollToFeatures: onScrollToFeatures,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 32),
-                              Expanded(
-                                flex: 4,
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: _HeroAside(),
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroCopy extends StatelessWidget {
-  const _HeroCopy();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: LandingScreen._accent.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: LandingScreen._accent.withValues(alpha: 0.35),
-            ),
-          ),
-          child: Text(
-            'Web · Rutinas · Planning · Profes',
-            style: _landingStyle(
-              context,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: LandingScreen._accent,
-              letterSpacing: 0.3,
-            ),
-          ),
-        ),
-        const SizedBox(height: 22),
-        Text(
-          'Tu cuerpo.\nTu plan.\nSin ruido.',
-          style: _landingDisplay(context, 46),
-        ),
-        const SizedBox(height: 18),
-        Text(
-          'Organiza calistenia con rutinas propias o asignadas, planning semanal '
-          'y seguimiento. Pensado para alumnos y para quien entrena en serio.',
-          style: _landingStyle(
-            context,
-            fontSize: 17,
-            height: 1.55,
-            color: Colors.white.withValues(alpha: 0.62),
-            fontWeight: FontWeight.w400,
-          ),
-        ),
-      ],
-    );
+            constraints: const BoxConstraints(maxWidth: 1216),
+            child: Stack(children: [
+              Positioned(
+                  top: 0,
+                  right: 0,
+                  left: isNarrow ? 0 : width.clamp(0, 1216) * .36,
+                  bottom: isNarrow ? null : 0,
+                  height: isNarrow ? photoHeight : null,
+                  child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (rect) => LinearGradient(
+                              begin: isNarrow
+                                  ? Alignment.topCenter
+                                  : Alignment.centerLeft,
+                              end: isNarrow
+                                  ? Alignment.bottomCenter
+                                  : Alignment.centerRight,
+                              colors: isNarrow
+                                  ? const [
+                                      Colors.white,
+                                      Colors.white,
+                                      Colors.transparent
+                                    ]
+                                  : const [
+                                      Colors.transparent,
+                                      Colors.white,
+                                      Colors.white,
+                                      Colors.transparent
+                                    ],
+                              stops: isNarrow
+                                  ? const [0, .48, 1]
+                                  : const [0, .32, .88, 1])
+                          .createShader(rect),
+                      child: Image.asset('assets/branding/training.png',
+                          fit: BoxFit.cover, alignment: Alignment.topCenter))),
+              Padding(
+                  padding: EdgeInsets.fromLTRB(
+                      inset,
+                      isNarrow ? photoHeight - 48 : 68,
+                      inset,
+                      isNarrow ? 32 : 72),
+                  child: FractionallySizedBox(
+                      widthFactor: isNarrow ? 1 : .52,
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('CALISTENIA   /   CALISTRY',
+                                style: _landingStyle(context,
+                                    fontSize: 12,
+                                    letterSpacing: 2.6,
+                                    fontWeight: FontWeight.w800,
+                                    color: LandingScreen._accent)),
+                            const SizedBox(height: 18),
+                            Text.rich(
+                                const TextSpan(
+                                    text: 'Tu cuerpo.\nTu ritmo.\n',
+                                    children: [
+                                      TextSpan(
+                                          text: 'Tu progreso.',
+                                          style: TextStyle(
+                                              color: LandingScreen._accent))
+                                    ]),
+                                style: _landingDisplay(
+                                        context,
+                                        (width * (isNarrow ? .127 : .063))
+                                            .clamp(36, 76)
+                                            .toDouble())
+                                    .copyWith(letterSpacing: -1.8, height: 1)),
+                            const SizedBox(height: 20),
+                            ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 390),
+                                child: Text(
+                                    'Crea tus rutinas de calistenia, organiza la semana y sigue tu evolución en cada sesión.',
+                                    style: _landingStyle(context,
+                                        fontSize: 17,
+                                        height: 1.45,
+                                        color: Colors.white
+                                            .withValues(alpha: .84)))),
+                            const SizedBox(height: 28),
+                            _HeroActions(
+                                onScrollToFeatures: onScrollToFeatures),
+                          ])))
+            ])));
   }
 }
 
@@ -392,7 +330,7 @@ class _HeroActions extends StatelessWidget {
               ),
               onPressed: () => context.go('/login'),
               child: Text(
-                'Crear cuenta / Entrar',
+                'Empezar  →',
                 style: _landingStyle(
                   context,
                   fontSize: 15,
@@ -415,7 +353,7 @@ class _HeroActions extends StatelessWidget {
               ),
               onPressed: onScrollToFeatures,
               child: Text(
-                'Ver qué incluye',
+                'Cómo funciona',
                 style: _landingStyle(
                   context,
                   fontSize: 15,
@@ -425,21 +363,6 @@ class _HeroActions extends StatelessWidget {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 14),
-        InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () {
-            // TODO: vincular con la URL oficial de Play Store cuando esté publicada.
-          },
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.asset(
-              'logo/google_play_badge.png.png',
-              height: isNarrow ? 48 : 56,
-              fit: BoxFit.contain,
-            ),
-          ),
         ),
       ],
     );
@@ -491,8 +414,7 @@ class _LandingPitchSteps extends StatelessWidget {
                   ),
                   clipBehavior: Clip.none,
                   itemCount: kAppPitchStepsList.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(width: _cardGap),
+                  separatorBuilder: (_, __) => const SizedBox(width: _cardGap),
                   itemBuilder: (context, i) {
                     return SizedBox(
                       width: _cardWidth,
@@ -585,77 +507,154 @@ class _LandingPitchCard extends StatelessWidget {
   }
 }
 
-class _HeroAside extends StatelessWidget {
+/// Fila / carrusel de las 6 poses clay lima (secundario al hero).
+class _PoseShowcase extends StatelessWidget {
+  const _PoseShowcase({required this.isNarrow});
+
+  final bool isNarrow;
+
+  static const _poseH = 168.0;
+  static const _poseW = 118.0;
+  static const _gap = 12.0;
+
   @override
   Widget build(BuildContext context) {
-    final items = [
-      ('Rutinas', 'Tuyas, públicas o asignadas por tu profe.'),
-      ('Planning', 'Encaja entrenos en la semana sin perder el hilo.'),
-      ('Progreso', 'Marca sesiones y mantén constancia visible.'),
-    ];
-    return Column(
-      children: [
-        for (var i = 0; i < items.length; i++) ...[
-          if (i > 0) const SizedBox(height: 14),
-          _StatCard(title: items[i].$1, subtitle: items[i].$2),
-        ],
-      ],
+    const poses = Clay.poseAssets;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        isNarrow ? 20 : 48,
+        8,
+        isNarrow ? 20 : 48,
+        40,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1120),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Entrena con ritmo',
+                style: _landingDisplay(context, isNarrow ? 24 : 28),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'El mismo espíritu clay en cada sesión: fuerza, control y constancia.',
+                style: _landingStyle(
+                  context,
+                  fontSize: 16,
+                  color: Colors.white.withValues(alpha: 0.5),
+                ),
+              ),
+              const SizedBox(height: 28),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      LandingScreen._surface,
+                      LandingScreen._accentDim.withValues(alpha: 0.35),
+                      LandingScreen._surface,
+                    ],
+                  ),
+                  border: Border.all(
+                    color: LandingScreen._accent.withValues(alpha: 0.18),
+                  ),
+                ),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    vertical: isNarrow ? 20 : 28,
+                    horizontal: isNarrow ? 8 : 16,
+                  ),
+                  child: isNarrow
+                      ? SizedBox(
+                          height: _poseH + 8,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            physics: const BouncingScrollPhysics(
+                              parent: AlwaysScrollableScrollPhysics(),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            itemCount: poses.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: _gap),
+                            itemBuilder: (context, i) => _PoseFigure(
+                              asset: poses[i],
+                              width: _poseW,
+                              height: _poseH,
+                            ),
+                          ),
+                        )
+                      : LayoutBuilder(
+                          builder: (context, constraints) {
+                            final cellW = (constraints.maxWidth -
+                                    _gap * (poses.length - 1)) /
+                                poses.length;
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                for (var i = 0; i < poses.length; i++) ...[
+                                  if (i > 0) const SizedBox(width: _gap),
+                                  Expanded(
+                                    child: _PoseFigure(
+                                      asset: poses[i],
+                                      width: cellW,
+                                      height: 200,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({required this.title, required this.subtitle});
+class _PoseFigure extends StatefulWidget {
+  const _PoseFigure({
+    required this.asset,
+    required this.width,
+    required this.height,
+  });
 
-  final String title;
-  final String subtitle;
+  final String asset;
+  final double width;
+  final double height;
+
+  @override
+  State<_PoseFigure> createState() => _PoseFigureState();
+}
+
+class _PoseFigureState extends State<_PoseFigure> {
+  bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.28),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.check_circle_rounded,
-              color: LandingScreen._accent.withValues(alpha: 0.9),
-              size: 22,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: _landingStyle(
-                      context,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: _landingStyle(
-                      context,
-                      fontSize: 13,
-                      height: 1.4,
-                      color: Colors.white.withValues(alpha: 0.55),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: AnimatedScale(
+        scale: _hover ? 1.06 : 1.0,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        child: SizedBox(
+          width: widget.width,
+          height: widget.height,
+          child: Image.asset(
+            widget.asset,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+          ),
         ),
       ),
     );
@@ -672,13 +671,13 @@ class _FeatureGrid extends StatelessWidget {
     final cards = <({IconData icon, String t, String d})>[
       (
         icon: Icons.playlist_add_check_rounded,
-        t: 'Rutinas vivas',
+        t: 'Rutinas',
         d: 'Crea, explora y reproduce series con ejercicios reales.',
       ),
       (
         icon: Icons.calendar_month_rounded,
-        t: 'Planning claro',
-        d: 'Huecos por día y hora; copia horarios que te asigne tu profe.',
+        t: 'Calendario',
+        d: 'Organiza tus sesiones y añade los horarios de tu entrenador.',
       ),
       (
         icon: Icons.school_outlined,
@@ -688,7 +687,8 @@ class _FeatureGrid extends StatelessWidget {
     ];
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(isNarrow ? 20 : 48, 8, isNarrow ? 20 : 48, 36),
+      padding:
+          EdgeInsets.fromLTRB(isNarrow ? 20 : 48, 8, isNarrow ? 20 : 48, 36),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
@@ -798,7 +798,8 @@ class _ClosingCta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(isNarrow ? 20 : 48, 12, isNarrow ? 20 : 48, 48),
+      padding:
+          EdgeInsets.fromLTRB(isNarrow ? 20 : 48, 12, isNarrow ? 20 : 48, 48),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),

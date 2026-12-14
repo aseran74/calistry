@@ -41,6 +41,16 @@ abstract final class Clay {
   static const String mascotAsset = 'assets/branding/mascot_lime.png';
   static const String heroFigureAsset = 'assets/branding/figure_squat.png';
 
+  /// Figuras 3D lima (clay) para marketing / landing.
+  static const List<String> poseAssets = [
+    'assets/branding/poses/pose_01.png',
+    'assets/branding/poses/pose_02.png',
+    'assets/branding/poses/pose_03.png',
+    'assets/branding/poses/pose_04.png',
+    'assets/branding/poses/pose_05.png',
+    'assets/branding/poses/pose_06.png',
+  ];
+
   static List<BoxShadow> elevation({
     double blur = 28,
     double y = 14,
