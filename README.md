@@ -56,7 +56,7 @@ Carpeta **`admin_web/`**: subproyecto Flutter web **alternativo** con otra estru
    Esquema y RLS en el proyecto Supabase Calistry (migraciones SQL en `sql/` / fases documentadas). Storage bucket típico: `exercises-media`.
 
 3. **Deploy Vercel**  
-   `vercel.json` inyecta `API_BASE_URL`, `API_ANON_KEY` y `APP_WEB_BASE_URL` vía `--dart-define` hacia Calistry. Ver [`docs/SUPABASE_ENV.md`](docs/SUPABASE_ENV.md).
+   `vercel.json` usa un `buildCommand` corto; el release web toma defaults de `ApiConfig` (Calistry). Ver [`docs/SUPABASE_ENV.md`](docs/SUPABASE_ENV.md).
 
 ## Ejecutar (app principal, desde la raíz)
 

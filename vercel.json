@@ -1,5 +1,5 @@
 {
   "installCommand": "git clone https://github.com/flutter/flutter.git --depth 1 -b stable .flutter",
   "outputDirectory": "build/web",
-  "buildCommand": "chmod +x ./.flutter/bin/flutter && ./.flutter/bin/flutter config --enable-web && ./.flutter/bin/flutter pub get && ./.flutter/bin/flutter build web --release --dart-define=API_BASE_URL=https://hgljsmvuckrqnaszwyck.supabase.co --dart-define=API_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhnbGpzbXZ1Y2tycW5hc3p3eWNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxNDc1ODEsImV4cCI6MjExMjcyMzU4MX0.jK0hWjjfGJ-rd2z3RxviReU5invGEkeEcNXXzAqWOOU --dart-define=APP_WEB_BASE_URL=https://calistry.vercel.app"
+  "buildCommand": "chmod +x ./.flutter/bin/flutter && ./.flutter/bin/flutter config --enable-web && ./.flutter/bin/flutter pub get && ./.flutter/bin/flutter build web --release"
 }
