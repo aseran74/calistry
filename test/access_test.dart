@@ -22,11 +22,17 @@ void main() {
       await tester.pumpWidget(const MaterialApp(home: LandingScreen()));
       await tester.pumpAndSettle();
       expect(find.text('Crear cuenta'), findsWidgets);
+      final photo = find.byWidgetPredicate((widget) =>
+          widget is Image &&
+          widget.image == const AssetImage('assets/branding/training.png'));
+      final before = tester.getRect(photo);
+      if (width >= 760) expect(before.left, greaterThan(width / 2));
       await tester.ensureVisible(find.text('Cómo funciona'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cómo funciona').hitTestable());
       await tester.pumpAndSettle();
       expect(find.text('Cómo funciona Calistry').hitTestable(), findsOneWidget);
+      if (width >= 760) expect(tester.getRect(photo), before);
       await tester.pumpWidget(ProviderScope(overrides: [
         authControllerProvider.overrideWith((ref) => _IdleAuth())
       ], child: const MaterialApp(home: LoginScreen(initialSignUp: true))));

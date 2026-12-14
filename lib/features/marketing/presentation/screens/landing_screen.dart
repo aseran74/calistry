@@ -72,45 +72,66 @@ class _LandingScreenState extends State<LandingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final w = MediaQuery.sizeOf(context).width;
-    final isNarrow = w < 820;
-
-    return Material(
-      color: LandingScreen._bg,
-      child: Scaffold(
-        backgroundColor: LandingScreen._bg,
-        body: SelectionArea(
-          child: CustomScrollView(
-            controller: _scroll,
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
-            ),
-            slivers: [
-              SliverToBoxAdapter(child: _LandingNav(isNarrow: isNarrow)),
-              SliverToBoxAdapter(
-                child: _Hero(
-                  isNarrow: isNarrow,
-                  onScrollToFeatures: _scrollToFeatures,
-                ),
-              ),
-              SliverToBoxAdapter(
-                key: _featuresKey,
-                child: _LandingPitchSteps(isNarrow: isNarrow),
-              ),
-              SliverToBoxAdapter(
-                child: _PoseShowcase(isNarrow: isNarrow),
-              ),
-              SliverToBoxAdapter(
-                child: _FeatureGrid(isNarrow: isNarrow),
-              ),
-              SliverToBoxAdapter(child: _ClosingCta(isNarrow: isNarrow)),
-              const SliverToBoxAdapter(child: _Footer()),
-            ],
-          ),
+    final width = MediaQuery.sizeOf(context).width;
+    final split = width >= 760;
+    final isNarrow = (split ? width * .56 : width) < 720;
+    final content = SelectionArea(
+      child: CustomScrollView(
+        controller: _scroll,
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
         ),
+        slivers: [
+          SliverToBoxAdapter(child: _LandingNav(isNarrow: isNarrow)),
+          SliverToBoxAdapter(
+            child: _Hero(
+              isNarrow: isNarrow,
+              onScrollToFeatures: _scrollToFeatures,
+            ),
+          ),
+          SliverToBoxAdapter(
+            key: _featuresKey,
+            child: _LandingPitchSteps(isNarrow: isNarrow),
+          ),
+          SliverToBoxAdapter(
+            child: _PoseShowcase(isNarrow: isNarrow),
+          ),
+          SliverToBoxAdapter(
+            child: _FeatureGrid(isNarrow: isNarrow),
+          ),
+          SliverToBoxAdapter(child: _ClosingCta(isNarrow: isNarrow)),
+          const SliverToBoxAdapter(child: _Footer()),
+        ],
       ),
     );
+    return Scaffold(
+        backgroundColor: LandingScreen._bg,
+        body: SafeArea(
+            child: split
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                        Expanded(flex: 56, child: content),
+                        const Expanded(flex: 44, child: _TrainingPhoto()),
+                      ])
+                : content));
   }
+}
+
+class _TrainingPhoto extends StatelessWidget {
+  const _TrainingPhoto();
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        Image.asset('assets/branding/training.png',
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
+            excludeFromSemantics: true),
+        const DecoratedBox(
+            decoration: BoxDecoration(
+                gradient: LinearGradient(
+                    colors: [LandingScreen._bg, Colors.transparent],
+                    stops: [0, .18]))),
+      ]);
 }
 
 class _LandingNav extends StatelessWidget {
@@ -209,87 +230,55 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
+    final compact = width < 760;
     final inset = isNarrow ? 20.0 : 48.0;
-    final photoHeight = (width * .67).clamp(210.0, 330.0);
+    final title = Text.rich(
+        const TextSpan(text: 'Tu cuerpo.\nTu ritmo.\n', children: [
+          TextSpan(
+              text: 'Tu progreso.',
+              style: TextStyle(color: LandingScreen._accent))
+        ]),
+        style: _landingDisplay(
+                context,
+                compact
+                    ? (width * .075).clamp(23.0, 40.0)
+                    : (width * .046).clamp(38.0, 56.0))
+            .copyWith(letterSpacing: -1, height: 1.07));
     return Center(
-        child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1216),
-            child: Stack(children: [
-              Positioned(
-                  top: 0,
-                  right: 0,
-                  left: isNarrow ? 0 : width.clamp(0, 1216) * .36,
-                  bottom: isNarrow ? null : 0,
-                  height: isNarrow ? photoHeight : null,
-                  child: ShaderMask(
-                      blendMode: BlendMode.dstIn,
-                      shaderCallback: (rect) => LinearGradient(
-                              begin: isNarrow
-                                  ? Alignment.topCenter
-                                  : Alignment.centerLeft,
-                              end: isNarrow
-                                  ? Alignment.bottomCenter
-                                  : Alignment.centerRight,
-                              colors: isNarrow
-                                  ? const [
-                                      Colors.white,
-                                      Colors.white,
-                                      Colors.transparent
-                                    ]
-                                  : const [
-                                      Colors.transparent,
-                                      Colors.white,
-                                      Colors.white,
-                                      Colors.transparent
-                                    ],
-                              stops: isNarrow
-                                  ? const [0, .48, 1]
-                                  : const [0, .32, .88, 1])
-                          .createShader(rect),
-                      child: Image.asset('assets/branding/training.png',
-                          fit: BoxFit.cover, alignment: Alignment.topCenter))),
-              Padding(
-                  padding: EdgeInsets.fromLTRB(
-                      inset,
-                      isNarrow ? photoHeight - 48 : 68,
-                      inset,
-                      isNarrow ? 32 : 72),
-                  child: FractionallySizedBox(
-                      widthFactor: isNarrow ? 1 : .52,
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text.rich(
-                                const TextSpan(
-                                    text: 'Tu cuerpo.\nTu ritmo.\n',
-                                    children: [
-                                      TextSpan(
-                                          text: 'Tu progreso.',
-                                          style: TextStyle(
-                                              color: LandingScreen._accent))
-                                    ]),
-                                style: _landingDisplay(
-                                        context,
-                                        (width * (isNarrow ? .105 : .052))
-                                            .clamp(32, isNarrow ? 42 : 56)
-                                            .toDouble())
-                                    .copyWith(letterSpacing: -1.8, height: 1)),
-                            const SizedBox(height: 20),
-                            ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxWidth: 390),
-                                child: Text(
-                                    'Diseña tu rutina de calistenia, planifica la semana y registra tu progreso sesión a sesión.',
-                                    style: _landingStyle(context,
-                                        fontSize: 17,
-                                        height: 1.45,
-                                        color: Colors.white
-                                            .withValues(alpha: .84)))),
-                            const SizedBox(height: 28),
-                            _HeroActions(
-                                onScrollToFeatures: onScrollToFeatures),
-                          ])))
-            ])));
+        child: Padding(
+            padding: EdgeInsets.symmetric(
+                horizontal: inset, vertical: compact ? 16 : 40),
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (compact)
+                        Row(children: [
+                          Expanded(flex: 59, child: title),
+                          Expanded(
+                              flex: 41,
+                              child: SizedBox(
+                                  height: (width * .46).clamp(144.0, 240.0),
+                                  child: const _TrainingPhoto()))
+                        ])
+                      else
+                        title,
+                      const SizedBox(height: 20),
+                      ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 480),
+                          child: Text(
+                              'Diseña tu rutina de calistenia, planifica la semana y registra tu progreso sesión a sesión.',
+                              style: _landingStyle(context,
+                                  fontSize: 16,
+                                  height: 1.5,
+                                  color: Colors.white.withValues(alpha: .84)))),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                          width: double.infinity,
+                          child: _HeroActions(
+                              onScrollToFeatures: onScrollToFeatures))
+                    ]))));
   }
 }
 
