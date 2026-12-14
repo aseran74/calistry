@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:calistenia_app/core/constants/app_pitch_steps.dart';
 import 'package:calistenia_app/core/router/route_paths.dart';
 import 'package:calistenia_app/core/theme/clay.dart';
-import 'package:calistenia_app/core/widgets/animated_pitch_icon.dart';
 
 /// Usa la tipografía global también en la portada.
 TextStyle _landingStyle(
@@ -62,7 +61,9 @@ class _LandingScreenState extends State<LandingScreen> {
     if (ctx != null) {
       Scrollable.ensureVisible(
         ctx,
-        duration: const Duration(milliseconds: 520),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 420),
         curve: Curves.easeOutCubic,
         alignment: 0.08,
       );
@@ -72,7 +73,7 @@ class _LandingScreenState extends State<LandingScreen> {
   @override
   Widget build(BuildContext context) {
     final w = MediaQuery.sizeOf(context).width;
-    final isNarrow = w < 720;
+    final isNarrow = w < 820;
 
     return Material(
       color: LandingScreen._bg,
@@ -146,28 +147,27 @@ class _LandingNav extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: LandingScreen._accent,
-                  foregroundColor: const Color(0xFF04210F),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              if (!isNarrow) ...[
+                const SizedBox(width: 12),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: LandingScreen._accent,
+                      foregroundColor: const Color(0xFF04210F),
+                      minimumSize: const Size(140, 48),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12))),
+                  onPressed: () => context.go('/login?mode=signup'),
+                  child: Text(
+                    'Crear cuenta',
+                    style: _landingStyle(
+                      context,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF04210F),
+                    ),
                   ),
                 ),
-                onPressed: () => context.go('/login'),
-                child: Text(
-                  'Empezar',
-                  style: _landingStyle(
-                    context,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF04210F),
-                  ),
-                ),
-              ),
+              ],
             ],
           ),
         ),
@@ -259,13 +259,6 @@ class _Hero extends StatelessWidget {
                       child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('CALISTENIA   /   CALISTRY',
-                                style: _landingStyle(context,
-                                    fontSize: 12,
-                                    letterSpacing: 2.6,
-                                    fontWeight: FontWeight.w800,
-                                    color: LandingScreen._accent)),
-                            const SizedBox(height: 18),
                             Text.rich(
                                 const TextSpan(
                                     text: 'Tu cuerpo.\nTu ritmo.\n',
@@ -277,8 +270,8 @@ class _Hero extends StatelessWidget {
                                     ]),
                                 style: _landingDisplay(
                                         context,
-                                        (width * (isNarrow ? .127 : .063))
-                                            .clamp(36, 76)
+                                        (width * (isNarrow ? .105 : .052))
+                                            .clamp(32, isNarrow ? 42 : 56)
                                             .toDouble())
                                     .copyWith(letterSpacing: -1.8, height: 1)),
                             const SizedBox(height: 20),
@@ -286,7 +279,7 @@ class _Hero extends StatelessWidget {
                                 constraints:
                                     const BoxConstraints(maxWidth: 390),
                                 child: Text(
-                                    'Crea tus rutinas de calistenia, organiza la semana y sigue tu evolución en cada sesión.',
+                                    'Diseña tu rutina de calistenia, planifica la semana y registra tu progreso sesión a sesión.',
                                     style: _landingStyle(context,
                                         fontSize: 17,
                                         height: 1.45,
@@ -328,9 +321,9 @@ class _HeroActions extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              onPressed: () => context.go('/login'),
+              onPressed: () => context.go('/login?mode=signup'),
               child: Text(
-                'Empezar  →',
+                'Crear cuenta',
                 style: _landingStyle(
                   context,
                   fontSize: 15,
@@ -374,140 +367,77 @@ class _LandingPitchSteps extends StatelessWidget {
 
   final bool isNarrow;
 
-  static const _cardGap = 14.0;
-  static const _cardWidth = 196.0;
-  static const _stripHeight = 168.0;
-
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        isNarrow ? 20 : 48,
-        0,
-        isNarrow ? 20 : 48,
-        32,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Tu calistenia en 5 pasos',
-                style: _landingStyle(
-                  context,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 2.0,
-                  color: Colors.white.withValues(alpha: 0.55),
-                ),
-              ),
-              const SizedBox(height: 18),
-              // Siempre carrusel horizontal: evita Row+Expanded+stretch en web (altura 0).
-              SizedBox(
-                height: _stripHeight,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
-                  ),
-                  clipBehavior: Clip.none,
-                  itemCount: kAppPitchStepsList.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: _cardGap),
-                  itemBuilder: (context, i) {
-                    return SizedBox(
-                      width: _cardWidth,
-                      height: _stripHeight,
-                      child: _LandingPitchCard(
-                        index: i + 1,
-                        step: kAppPitchStepsList[i],
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    const steps = kAppPitchStepsList;
+    return Center(
+        child: Padding(
+            padding: EdgeInsets.symmetric(
+                horizontal: isNarrow ? 20 : 48, vertical: 32),
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1120),
+                child: LayoutBuilder(builder: (context, box) {
+                  final horizontal = box.maxWidth >= 1000 &&
+                      MediaQuery.textScalerOf(context).scale(16) <= 18;
+                  return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Cómo funciona Calistry',
+                            style:
+                                _landingDisplay(context, isNarrow ? 24 : 30)),
+                        const SizedBox(height: 24),
+                        Wrap(children: [
+                          for (final (i, step) in steps.indexed)
+                            Container(
+                                width: horizontal
+                                    ? (box.maxWidth / steps.length)
+                                        .floorToDouble()
+                                    : box.maxWidth,
+                                padding:
+                                    const EdgeInsets.fromLTRB(0, 18, 16, 18),
+                                decoration: const BoxDecoration(
+                                    border: Border(
+                                        top:
+                                            BorderSide(color: Colors.white24))),
+                                child: Flex(
+                                    direction: horizontal
+                                        ? Axis.vertical
+                                        : Axis.horizontal,
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: horizontal
+                                        ? CrossAxisAlignment.start
+                                        : CrossAxisAlignment.center,
+                                    children: [
+                                      Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(step.icon,
+                                                color: LandingScreen._accent,
+                                                size: 26),
+                                            const SizedBox(width: 12),
+                                            Text('0${i + 1}',
+                                                style: _landingStyle(context,
+                                                    fontSize: 14,
+                                                    color: Colors.white70,
+                                                    fontWeight:
+                                                        FontWeight.w700))
+                                          ]),
+                                      const SizedBox(width: 18, height: 14),
+                                      Flexible(
+                                          fit: FlexFit.loose,
+                                          child: Text(step.text,
+                                              style: _landingStyle(context,
+                                                  fontSize: 16,
+                                                  height: 1.35,
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.w600)))
+                                    ]))
+                        ])
+                      ]);
+                }))));
   }
 }
 
-/// Tarjeta mínima: icono animado + índice + texto.
-class _LandingPitchCard extends StatelessWidget {
-  const _LandingPitchCard({
-    required this.index,
-    required this.step,
-  });
-
-  final int index;
-  final AppPitchStep step;
-
-  @override
-  Widget build(BuildContext context) {
-    final idxLabel = index < 10 ? '0$index' : '$index';
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.09),
-        ),
-        color: Colors.white.withValues(alpha: 0.02),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 12, 12, 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AnimatedPitchIcon(
-              icon: step.icon,
-              index: index - 1,
-              color: LandingScreen._accent,
-              size: 26,
-              containerPadding: 9,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    idxLabel,
-                    style: _landingStyle(
-                      context,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.4,
-                      color: LandingScreen._accent.withValues(alpha: 0.75),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    step.text,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: _landingStyle(
-                      context,
-                      fontSize: 12.5,
-                      height: 1.35,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white.withValues(alpha: 0.72),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Fila / carrusel de las 6 poses clay lima (secundario al hero).
 class _PoseShowcase extends StatelessWidget {
   const _PoseShowcase({required this.isNarrow});
 
@@ -539,7 +469,7 @@ class _PoseShowcase extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'El mismo espíritu clay en cada sesión: fuerza, control y constancia.',
+                'Combina ejercicios de fuerza, equilibrio y control en tu rutina.',
                 style: _landingStyle(
                   context,
                   fontSize: 16,
@@ -696,12 +626,12 @@ class _FeatureGrid extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Todo en un solo flujo',
+                'Organiza tus entrenamientos',
                 style: _landingDisplay(context, 28),
               ),
               const SizedBox(height: 8),
               Text(
-                'Menos apps sueltas. Más constancia.',
+                'Tus rutinas, tu calendario y tus clases en un solo lugar.',
                 style: _landingStyle(
                   context,
                   fontSize: 16,
@@ -908,8 +838,7 @@ class _Footer extends StatelessWidget {
               style: TextButton.styleFrom(
                 foregroundColor: Colors.white.withValues(alpha: 0.55),
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(48, 48),
               ),
               child: Text(
                 'Política de privacidad',
