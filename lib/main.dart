@@ -23,6 +23,12 @@ Future<void> main() async {
     ),
   );
 
+  Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+    if (data.event == AuthChangeEvent.passwordRecovery)
+      recoveringPassword.value = true;
+    if (data.event == AuthChangeEvent.signedOut)
+      recoveringPassword.value = false;
+  }, onError: (Object _) {});
   runApp(
     const ProviderScope(
       child: CalisteniaApp(),

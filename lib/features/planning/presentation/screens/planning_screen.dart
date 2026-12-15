@@ -42,7 +42,7 @@ class _PlanningScreenState extends ConsumerState<PlanningScreen>
       ),
       appBar: AppBar(
         backgroundColor: const Color(0xFF070807),
-        title: const Text('Planning'),
+        title: const Text('Calendario'),
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
@@ -59,12 +59,14 @@ class _PlanningScreenState extends ConsumerState<PlanningScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
+                Icon(Icons.error_outline,
+                    size: 48, color: theme.colorScheme.error),
                 const SizedBox(height: 16),
                 Text('$e', textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: () => ref.read(planningSlotsProvider.notifier).load(),
+                  onPressed: () =>
+                      ref.read(planningSlotsProvider.notifier).load(),
                   child: const Text('Reintentar'),
                 ),
               ],

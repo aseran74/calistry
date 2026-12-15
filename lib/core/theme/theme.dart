@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 class AppTheme {
   AppTheme._();
-  static const List<String> _gilroyFallback = <String>[
+  static const List<String> _interFallback = <String>[
     'Inter',
     'SF Pro Text',
     'Segoe UI',
@@ -11,9 +11,9 @@ class AppTheme {
     'sans-serif',
   ];
 
-  static const Color primary = Color(0xFF00FF87);
-  static const Color background = Color(0xFF070807);
-  static const Color surface = Color(0xFF141814);
+  static const Color primary = Color(0xFF36F59A);
+  static const Color background = Color(0xFF080D0B);
+  static const Color surface = Color(0xFF141C18);
   static const Color error = Color(0xFFFF4444);
 
   static ThemeData get light => _buildTheme();
@@ -25,9 +25,9 @@ class AppTheme {
       brightness: Brightness.dark,
       primary: primary,
       onPrimary: Color(0xFF001B0D),
-      primaryContainer: Color(0xFF003D21),
+      primaryContainer: Color(0xFF183D2D),
       onPrimaryContainer: Color(0xFF8CFFC6),
-      secondary: Color(0xFF5BFFAE),
+      secondary: Color(0xFF36F59A),
       onSecondary: Color(0xFF002112),
       secondaryContainer: Color(0xFF123926),
       onSecondaryContainer: Color(0xFFB8FFD9),
@@ -40,12 +40,12 @@ class AppTheme {
       errorContainer: Color(0xFF5F1717),
       onErrorContainer: Color(0xFFFFDAD6),
       surface: AppTheme.surface,
-      onSurface: Color(0xFFF5F5F5),
-      surfaceContainerHighest: Color(0xFF2A2A2A),
+      onSurface: Color(0xFFF5F7F6),
+      surfaceContainerHighest: Color(0xFF26332C),
       // ~#C9C9C9 sobre #070807 ≈ 11:1; evita secundarios demasiado grises.
-      onSurfaceVariant: Color(0xFFC9C9C9),
+      onSurfaceVariant: Color(0xFFA0ADA6),
       outline: Color(0xFF4A4A4A),
-      outlineVariant: Color(0xFF2D2D2D),
+      outlineVariant: Color(0xFF26332C),
       shadow: Colors.black,
       scrim: Colors.black,
       inverseSurface: Color(0xFFF0F0F0),
@@ -57,72 +57,81 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: colorScheme,
-      fontFamily: 'Gilroy',
-      fontFamilyFallback: _gilroyFallback,
+      fontFamily: 'Inter',
+      fontFamilyFallback: _interFallback,
       scaffoldBackgroundColor: background,
       canvasColor: background,
       splashFactory: InkSparkle.splashFactory,
       visualDensity: VisualDensity.standard,
     );
 
-    final gilroyTextTheme = base.textTheme.apply(
-      fontFamily: 'Gilroy',
-      fontFamilyFallback: _gilroyFallback,
+    final interTextTheme = base.textTheme.apply(
+      fontFamily: 'Inter',
+      fontFamilyFallback: _interFallback,
     );
 
-    final textTheme = gilroyTextTheme.copyWith(
-      displayLarge: gilroyTextTheme.displayLarge?.copyWith(
+    final textTheme = interTextTheme.copyWith(
+      displayLarge: interTextTheme.displayLarge?.copyWith(
+        fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w800,
         letterSpacing: -1.2,
         color: colorScheme.onSurface,
       ),
-      displayMedium: gilroyTextTheme.displayMedium?.copyWith(
+      displayMedium: interTextTheme.displayMedium?.copyWith(
+        fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w800,
         letterSpacing: -0.8,
         color: colorScheme.onSurface,
       ),
-      displaySmall: gilroyTextTheme.displaySmall?.copyWith(
+      displaySmall: interTextTheme.displaySmall?.copyWith(
+        fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w700,
         letterSpacing: -0.4,
         color: colorScheme.onSurface,
       ),
-      headlineLarge: gilroyTextTheme.headlineLarge?.copyWith(
+      headlineLarge: interTextTheme.headlineLarge?.copyWith(
+        fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      headlineMedium: gilroyTextTheme.headlineMedium?.copyWith(
+      headlineMedium: interTextTheme.headlineMedium?.copyWith(
+        fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      headlineSmall: gilroyTextTheme.headlineSmall?.copyWith(
+      headlineSmall: interTextTheme.headlineSmall?.copyWith(
+        fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      titleLarge: gilroyTextTheme.titleLarge?.copyWith(
+      titleLarge: interTextTheme.titleLarge?.copyWith(
+        fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      titleMedium: gilroyTextTheme.titleMedium?.copyWith(
+      titleMedium: interTextTheme.titleMedium?.copyWith(
+        fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w600,
         color: colorScheme.onSurface,
       ),
-      titleSmall: gilroyTextTheme.titleSmall?.copyWith(
+      titleSmall: interTextTheme.titleSmall?.copyWith(
+        fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w600,
         color: colorScheme.onSurface,
       ),
-      bodyLarge: gilroyTextTheme.bodyLarge?.copyWith(
+      bodyLarge: interTextTheme.bodyLarge?.copyWith(
         height: 1.45,
         color: colorScheme.onSurface,
       ),
-      bodyMedium: gilroyTextTheme.bodyMedium?.copyWith(
+      bodyMedium: interTextTheme.bodyMedium?.copyWith(
         height: 1.45,
         color: colorScheme.onSurface,
       ),
-      bodySmall: gilroyTextTheme.bodySmall?.copyWith(
+      bodySmall: interTextTheme.bodySmall?.copyWith(
         height: 1.4,
         color: colorScheme.onSurfaceVariant,
       ),
-      labelLarge: gilroyTextTheme.labelLarge?.copyWith(
+      labelLarge: interTextTheme.labelLarge?.copyWith(
         fontWeight: FontWeight.w700,
         letterSpacing: 0.2,
       ),
@@ -135,8 +144,8 @@ class AppTheme {
     return base.copyWith(
       textTheme: textTheme,
       primaryTextTheme: base.primaryTextTheme.apply(
-        fontFamily: 'Gilroy',
-        fontFamilyFallback: _gilroyFallback,
+        fontFamily: 'Inter',
+        fontFamilyFallback: _interFallback,
       ),
       focusColor: colorScheme.primary.withValues(alpha: 0.22),
       hoverColor: colorScheme.primary.withValues(alpha: 0.08),
@@ -198,7 +207,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFF141414),
+        fillColor: const Color(0xFF141C18),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         hintStyle: TextStyle(color: colorScheme.onSurfaceVariant),
@@ -276,7 +285,7 @@ class AppTheme {
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
-        backgroundColor: const Color(0xFF151515),
+        backgroundColor: const Color(0xFF141C18),
         selectedColor: colorScheme.primaryContainer,
         disabledColor: const Color(0xFF111111),
         checkmarkColor: colorScheme.primary,
@@ -293,7 +302,7 @@ class AppTheme {
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: const Color(0xFF151515),
+        backgroundColor: const Color(0xFF141C18),
         contentTextStyle: textTheme.bodyMedium?.copyWith(
           color: colorScheme.onSurface,
         ),

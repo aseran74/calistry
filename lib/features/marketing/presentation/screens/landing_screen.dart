@@ -1,8 +1,8 @@
+import 'package:calistenia_app/core/widgets/calistry_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:calistenia_app/core/constants/app_pitch_steps.dart';
 import 'package:calistenia_app/core/router/route_paths.dart';
-import 'package:calistenia_app/core/theme/clay.dart';
 
 /// Usa la tipografía global también en la portada.
 TextStyle _landingStyle(
@@ -37,10 +37,10 @@ TextStyle _landingDisplay(BuildContext context, double fontSize) {
 class LandingScreen extends StatefulWidget {
   const LandingScreen({super.key});
 
-  static const _accent = Color(0xFF3DFF9C);
-  static const _accentDim = Color(0xFF1A4D35);
-  static const _bg = Color(0xFF060D0D);
-  static const _surface = Color(0xFF0E1B1A);
+  static const _accent = Color(0xFF36F59A);
+  static const _accentDim = Color(0xFF183D2D);
+  static const _bg = Color(0xFF080D0B);
+  static const _surface = Color(0xFF141C18);
 
   @override
   State<LandingScreen> createState() => _LandingScreenState();
@@ -74,7 +74,7 @@ class _LandingScreenState extends State<LandingScreen> {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final split = width >= 760;
-    final isNarrow = (split ? width * .56 : width) < 720;
+    final isNarrow = (split ? width * .60 : width) < 720;
     final content = SelectionArea(
       child: CustomScrollView(
         controller: _scroll,
@@ -83,18 +83,19 @@ class _LandingScreenState extends State<LandingScreen> {
         ),
         slivers: [
           SliverToBoxAdapter(child: _LandingNav(isNarrow: isNarrow)),
-          SliverToBoxAdapter(
-            child: _Hero(
-              isNarrow: isNarrow,
-              onScrollToFeatures: _scrollToFeatures,
+          if (!split)
+            SliverToBoxAdapter(
+              child: _Hero(
+                isNarrow: isNarrow,
+                onScrollToFeatures: _scrollToFeatures,
+              ),
             ),
-          ),
           SliverToBoxAdapter(
             key: _featuresKey,
             child: _LandingPitchSteps(isNarrow: isNarrow),
           ),
           SliverToBoxAdapter(
-            child: _PoseShowcase(isNarrow: isNarrow),
+            child: _TrainingGallery(isNarrow: isNarrow),
           ),
           SliverToBoxAdapter(
             child: _FeatureGrid(isNarrow: isNarrow),
@@ -111,26 +112,51 @@ class _LandingScreenState extends State<LandingScreen> {
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                        Expanded(flex: 56, child: content),
-                        const Expanded(flex: 44, child: _TrainingPhoto()),
+                        const Expanded(
+                            flex: 40, child: _TrainingPhoto(left: true)),
+                        Expanded(flex: 60, child: content),
                       ])
                 : content));
   }
 }
 
 class _TrainingPhoto extends StatelessWidget {
-  const _TrainingPhoto();
+  const _TrainingPhoto({this.left = false});
+  final bool left;
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
         Image.asset('assets/branding/training.png',
             fit: BoxFit.cover,
             alignment: Alignment.topCenter,
             excludeFromSemantics: true),
-        const DecoratedBox(
+        DecoratedBox(
             decoration: BoxDecoration(
                 gradient: LinearGradient(
-                    colors: [LandingScreen._bg, Colors.transparent],
-                    stops: [0, .18]))),
+                    begin: left ? Alignment.centerRight : Alignment.centerLeft,
+                    end: left ? Alignment.centerLeft : Alignment.centerRight,
+                    colors: const [LandingScreen._bg, Colors.transparent],
+                    stops: const [0, .18]))),
+        if (left)
+          const DecoratedBox(
+              decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Colors.transparent, Color(0xeb080D0B)],
+                      stops: [.45, 1])),
+              child: Align(
+                  alignment: Alignment.bottomLeft,
+                  child: Padding(
+                      padding: EdgeInsets.all(40),
+                      child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Tu cuerpo.\nTu ritmo.\nTu progreso.',
+                              style: TextStyle(
+                                  fontFamily: 'Space Grotesk',
+                                  fontSize: 46,
+                                  fontWeight: FontWeight.bold,
+                                  height: 1.04,
+                                  color: Colors.white)))))),
       ]);
 }
 
@@ -143,9 +169,9 @@ class _LandingNav extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(
-        isNarrow ? 20 : 48,
+        isNarrow ? 22 : 52,
         isNarrow ? 20 : 28,
-        isNarrow ? 20 : 48,
+        isNarrow ? 22 : 52,
         12,
       ),
       child: Center(
@@ -155,11 +181,12 @@ class _LandingNav extends StatelessWidget {
             children: [
               Expanded(
                   child: Align(
-                      alignment: Alignment.centerLeft, child: _LogoMark())),
+                      alignment: Alignment.centerLeft,
+                      child: const CalistryMark())),
               TextButton(
                 onPressed: () => context.go('/login'),
                 child: Text(
-                  'Entrar',
+                  'Iniciar sesión',
                   style: _landingStyle(
                     context,
                     fontSize: 15,
@@ -168,7 +195,7 @@ class _LandingNav extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!isNarrow) ...[
+              if (MediaQuery.sizeOf(context).width >= 760) ...[
                 const SizedBox(width: 12),
                 FilledButton(
                   style: FilledButton.styleFrom(
@@ -197,27 +224,6 @@ class _LandingNav extends StatelessWidget {
   }
 }
 
-class _LogoMark extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Image.asset(
-      Clay.logoAsset,
-      height: 46,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.high,
-      errorBuilder: (_, __, ___) => Text(
-        'Calistry',
-        style: _landingStyle(
-          context,
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-          color: Colors.white,
-        ),
-      ),
-    );
-  }
-}
-
 class _Hero extends StatelessWidget {
   const _Hero({
     required this.isNarrow,
@@ -230,7 +236,7 @@ class _Hero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final compact = width < 760;
+
     final inset = isNarrow ? 20.0 : 48.0;
     final title = Text.rich(
         const TextSpan(text: 'Tu cuerpo.\nTu ritmo.\n', children: [
@@ -238,32 +244,24 @@ class _Hero extends StatelessWidget {
               text: 'Tu progreso.',
               style: TextStyle(color: LandingScreen._accent))
         ]),
-        style: _landingDisplay(
-                context,
-                compact
-                    ? (width * .075).clamp(23.0, 40.0)
-                    : (width * .046).clamp(38.0, 56.0))
+        style: _landingDisplay(context, (width * .075).clamp(23.0, 40.0))
             .copyWith(letterSpacing: -1, height: 1.07));
     return Center(
         child: Padding(
-            padding: EdgeInsets.symmetric(
-                horizontal: inset, vertical: compact ? 16 : 40),
+            padding: EdgeInsets.symmetric(horizontal: inset, vertical: 16),
             child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1120),
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (compact)
-                        Row(children: [
-                          Expanded(flex: 59, child: title),
-                          Expanded(
-                              flex: 41,
-                              child: SizedBox(
-                                  height: (width * .46).clamp(144.0, 240.0),
-                                  child: const _TrainingPhoto()))
-                        ])
-                      else
-                        title,
+                      Row(children: [
+                        Expanded(flex: 59, child: title),
+                        Expanded(
+                            flex: 41,
+                            child: SizedBox(
+                                height: (width * .46).clamp(144.0, 240.0),
+                                child: const _TrainingPhoto()))
+                      ]),
                       const SizedBox(height: 20),
                       ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 480),
@@ -362,16 +360,16 @@ class _LandingPitchSteps extends StatelessWidget {
     return Center(
         child: Padding(
             padding: EdgeInsets.symmetric(
-                horizontal: isNarrow ? 20 : 48, vertical: 32),
+                horizontal: isNarrow ? 22 : 52, vertical: 32),
             child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1120),
                 child: LayoutBuilder(builder: (context, box) {
-                  final horizontal = box.maxWidth >= 1000 &&
+                  final horizontal = box.maxWidth >= 650 &&
                       MediaQuery.textScalerOf(context).scale(16) <= 18;
                   return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Cómo funciona Calistry',
+                        Text('Tu calistenia en 5 pasos',
                             style:
                                 _landingDisplay(context, isNarrow ? 24 : 30)),
                         const SizedBox(height: 24),
@@ -427,157 +425,40 @@ class _LandingPitchSteps extends StatelessWidget {
   }
 }
 
-class _PoseShowcase extends StatelessWidget {
-  const _PoseShowcase({required this.isNarrow});
-
+class _TrainingGallery extends StatelessWidget {
+  const _TrainingGallery({required this.isNarrow});
   final bool isNarrow;
-
-  static const _poseH = 168.0;
-  static const _poseW = 118.0;
-  static const _gap = 12.0;
-
   @override
-  Widget build(BuildContext context) {
-    const poses = Clay.poseAssets;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        isNarrow ? 20 : 48,
-        8,
-        isNarrow ? 20 : 48,
-        40,
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Entrena con ritmo',
-                style: _landingDisplay(context, isNarrow ? 24 : 28),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Combina ejercicios de fuerza, equilibrio y control en tu rutina.',
-                style: _landingStyle(
-                  context,
-                  fontSize: 16,
-                  color: Colors.white.withValues(alpha: 0.5),
-                ),
-              ),
-              const SizedBox(height: 28),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      LandingScreen._surface,
-                      LandingScreen._accentDim.withValues(alpha: 0.35),
-                      LandingScreen._surface,
-                    ],
-                  ),
-                  border: Border.all(
-                    color: LandingScreen._accent.withValues(alpha: 0.18),
-                  ),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    vertical: isNarrow ? 20 : 28,
-                    horizontal: isNarrow ? 8 : 16,
-                  ),
-                  child: isNarrow
-                      ? SizedBox(
-                          height: _poseH + 8,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            physics: const BouncingScrollPhysics(
-                              parent: AlwaysScrollableScrollPhysics(),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            itemCount: poses.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: _gap),
-                            itemBuilder: (context, i) => _PoseFigure(
-                              asset: poses[i],
-                              width: _poseW,
-                              height: _poseH,
-                            ),
-                          ),
-                        )
-                      : LayoutBuilder(
-                          builder: (context, constraints) {
-                            final cellW = (constraints.maxWidth -
-                                    _gap * (poses.length - 1)) /
-                                poses.length;
-                            return Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                for (var i = 0; i < poses.length; i++) ...[
-                                  if (i > 0) const SizedBox(width: _gap),
-                                  Expanded(
-                                    child: _PoseFigure(
-                                      asset: poses[i],
-                                      width: cellW,
-                                      height: 200,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            );
-                          },
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PoseFigure extends StatefulWidget {
-  const _PoseFigure({
-    required this.asset,
-    required this.width,
-    required this.height,
-  });
-
-  final String asset;
-  final double width;
-  final double height;
-
-  @override
-  State<_PoseFigure> createState() => _PoseFigureState();
-}
-
-class _PoseFigureState extends State<_PoseFigure> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: AnimatedScale(
-        scale: _hover ? 1.06 : 1.0,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        child: SizedBox(
-          width: widget.width,
-          height: widget.height,
-          child: Image.asset(
-            widget.asset,
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.high,
-            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Center(
+      child: Padding(
+          padding: EdgeInsets.symmetric(
+              horizontal: isNarrow ? 22 : 52, vertical: 24),
+          child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Entrena con ritmo',
+                        style: _landingDisplay(context, isNarrow ? 24 : 28)),
+                    const SizedBox(height: 8),
+                    const Text('Fuerza, control y constancia en cada sesión.',
+                        style: TextStyle(color: Color(0xffA0ADA6))),
+                    const SizedBox(height: 20),
+                    Row(children: [
+                      for (final asset in ['strength', 'movement']) ...[
+                        if (asset == 'movement') const SizedBox(width: 12),
+                        Expanded(
+                            child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: AspectRatio(
+                                    aspectRatio: isNarrow ? 0.9 : 1.55,
+                                    child: Image.asset(
+                                        'assets/branding/$asset.jpg',
+                                        fit: BoxFit.cover,
+                                        excludeFromSemantics: true))))
+                      ]
+                    ])
+                  ]))));
 }
 
 class _FeatureGrid extends StatelessWidget {
@@ -607,7 +488,7 @@ class _FeatureGrid extends StatelessWidget {
 
     return Padding(
       padding:
-          EdgeInsets.fromLTRB(isNarrow ? 20 : 48, 8, isNarrow ? 20 : 48, 36),
+          EdgeInsets.fromLTRB(isNarrow ? 22 : 52, 8, isNarrow ? 22 : 52, 36),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1120),
@@ -615,12 +496,12 @@ class _FeatureGrid extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Organiza tus entrenamientos',
+                'Todo en un solo flujo',
                 style: _landingDisplay(context, 28),
               ),
               const SizedBox(height: 8),
               Text(
-                'Tus rutinas, tu calendario y tus clases en un solo lugar.',
+                'Menos apps sueltas. Más constancia.',
                 style: _landingStyle(
                   context,
                   fontSize: 16,
@@ -718,7 +599,7 @@ class _ClosingCta extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding:
-          EdgeInsets.fromLTRB(isNarrow ? 20 : 48, 12, isNarrow ? 20 : 48, 48),
+          EdgeInsets.fromLTRB(isNarrow ? 22 : 52, 12, isNarrow ? 22 : 52, 48),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),

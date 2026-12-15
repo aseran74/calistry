@@ -51,6 +51,12 @@ flutter:
     - logo/Logo 3.png
     - logo/calistry_wordmark.png
   fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
+    - family: Space Grotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk.ttf
     - family: Gilroy
       fonts:
         # Regular primero: CanvasKit usa el primer face como default de la familia.

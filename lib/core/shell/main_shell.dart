@@ -1,3 +1,4 @@
+import 'package:calistenia_app/core/widgets/calistry_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,12 +27,12 @@ class MainShell extends ConsumerWidget {
       selectedIcon: Icons.fitness_center_rounded,
     ),
     _NavItemData(
-      label: 'Rutinas',
-      icon: Icons.list_alt_outlined,
-      selectedIcon: Icons.list_alt_rounded,
+      label: 'Entrenar',
+      icon: Icons.play_arrow_rounded,
+      selectedIcon: Icons.play_arrow_rounded,
     ),
     _NavItemData(
-      label: 'Planning',
+      label: 'Calendario',
       icon: Icons.calendar_month_outlined,
       selectedIcon: Icons.calendar_month_rounded,
     ),
@@ -55,15 +56,16 @@ class MainShell extends ConsumerWidget {
     final useBottom = StudentShellLayout.useBottomNavigationBar(context);
     final auth = ref.watch(authControllerProvider);
     final email = auth.session?.user.email ?? '';
-    final displayName =
-        email.contains('@') ? email.split('@').first : (email.isEmpty ? 'atleta' : email);
+    final displayName = email.contains('@')
+        ? email.split('@').first
+        : (email.isEmpty ? 'atleta' : email);
 
     if (useBottom) {
       return Scaffold(
         backgroundColor: Clay.canvas,
         body: navigationShell,
         bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+          minimum: const EdgeInsets.fromLTRB(0, 0, 0, 4),
           child: DecoratedBox(
             decoration: Clay.panelDecoration(
               color: Clay.panelRaised,
@@ -73,6 +75,9 @@ class MainShell extends ConsumerWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(Clay.radiusXl),
               child: NavigationBar(
+                labelTextStyle: WidgetStatePropertyAll(TextStyle(
+                    fontSize:
+                        MediaQuery.sizeOf(context).width < 380 ? 10 : 12)),
                 selectedIndex: navigationShell.currentIndex,
                 backgroundColor: Colors.transparent,
                 elevation: 0,
@@ -81,7 +86,13 @@ class MainShell extends ConsumerWidget {
                 destinations: [
                   for (final item in _navItems)
                     NavigationDestination(
-                      icon: Icon(item.icon),
+                      icon: item.label == "Entrenar"
+                          ? const CircleAvatar(
+                              radius: 18,
+                              backgroundColor: AppTheme.primary,
+                              child: Icon(Icons.play_arrow_rounded,
+                                  color: AppTheme.background))
+                          : Icon(item.icon),
                       selectedIcon: Icon(item.selectedIcon),
                       label: item.label,
                     ),
@@ -150,254 +161,38 @@ class _WebStudentSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
     return Material(
-      color: Clay.panelSoft,
-      child: SafeArea(
-        right: false,
+        color: AppTheme.background,
         child: SizedBox(
-          width: 286,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 18, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      height: 52,
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Image.asset(
-                          Clay.logoAsset,
-                          height: 52,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.high,
-                          alignment: Alignment.centerLeft,
-                          errorBuilder: (_, __, ___) => Text(
-                            'calistry.',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: cs.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    ClayCard(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-                      radius: Clay.radiusMd,
-                      color: Clay.panelRaised,
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 64,
-                            height: 64,
-                            child: Image.asset(
-                              Clay.mascotAsset,
-                              fit: BoxFit.contain,
-                              filterQuality: FilterQuality.high,
-                              errorBuilder: (_, __, ___) => Icon(
-                                Icons.person_rounded,
-                                color: cs.primary,
-                                size: 32,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Hola, $displayName',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.2,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Tu espacio de entrenamiento',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: cs.onSurfaceVariant
-                                        .withValues(alpha: 0.88),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView.builder(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  itemCount: items.length,
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    final selected = selectedIndex == index;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: _SidebarNavTile(
-                        label: item.label,
-                        icon: item.icon,
-                        selectedIcon: item.selectedIcon,
-                        selected: selected,
-                        onTap: () => onDestinationSelected(index),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                child: ClayCard(
-                  padding: const EdgeInsets.all(16),
-                  radius: Clay.radiusMd,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      cs.primary.withValues(alpha: 0.14),
-                      Clay.panelRaised,
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            width: 216,
+            child: SafeArea(
+                child: ListView(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 24),
                     children: [
-                      Text(
-                        'Consistencia > intensidad',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.2,
-                        ),
-                      ),
-                      const SizedBox(height: Clay.spaceSm),
-                      Text(
-                        'Entra, entrena y marca el día. El progreso aparece solo.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: Clay.inkMuted,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SidebarNavTile extends StatefulWidget {
-  const _SidebarNavTile({
-    required this.label,
-    required this.icon,
-    required this.selectedIcon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final IconData selectedIcon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<_SidebarNavTile> createState() => _SidebarNavTileState();
-}
-
-class _SidebarNavTileState extends State<_SidebarNavTile> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final cs = theme.colorScheme;
-
-    final bg = widget.selected
-        ? cs.primary.withValues(alpha: 0.12)
-        : _hover
-            ? Colors.white.withValues(alpha: 0.035)
-            : Colors.transparent;
-
-    final fg = widget.selected ? cs.primary : cs.onSurface;
-    final iconData = widget.selected ? widget.selectedIcon : widget.icon;
-
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      cursor: SystemMouseCursors.click,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutCubic,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(16),
-          border: widget.selected
-              ? Border.all(color: cs.primary.withValues(alpha: 0.22))
-              : null,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: widget.onTap,
-            borderRadius: BorderRadius.circular(16),
-            focusColor: cs.primary.withValues(alpha: 0.16),
-            hoverColor: Colors.transparent,
-            splashColor: cs.primary.withValues(alpha: 0.12),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Clay.hitTarget),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                child: Row(
-                  children: [
-                    Icon(iconData, size: 22, color: fg),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Text(
-                        widget.label,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          color: fg,
-                          fontWeight: widget.selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          letterSpacing: -0.15,
-                        ),
-                      ),
-                    ),
-                    if (widget.selected)
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: cs.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+                  const CalistryMark(),
+                  const SizedBox(height: 32),
+                  for (final (i, item) in items.indexed)
+                    Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: ListTile(
+                            selected: i == selectedIndex,
+                            selectedTileColor:
+                                Theme.of(context).colorScheme.primaryContainer,
+                            selectedColor: AppTheme.primary,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14)),
+                            leading: Icon(i == selectedIndex
+                                ? item.selectedIcon
+                                : item.icon),
+                            title: Text(item.label),
+                            onTap: () => onDestinationSelected(i))),
+                  Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall))
+                ]))));
   }
 }

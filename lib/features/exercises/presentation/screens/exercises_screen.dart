@@ -19,6 +19,21 @@ class ExercisesScreen extends ConsumerStatefulWidget {
 }
 
 class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
+  String? _equipment;
+  static const _materials = {
+    'Barra': [
+      'barra',
+      'dominada',
+      'pull up',
+      'pull-up',
+      'muscle up',
+      'front lever'
+    ],
+    'Anillas': ['anillas', 'rings'],
+    'Paralelas': ['paralela', 'fondos en barras'],
+    'Banda': ['banda', 'elástica'],
+    'Sin material': ['sin material', 'sin equipo', 'sin equipamiento']
+  };
   final _searchController = TextEditingController();
   Timer? _debounce;
   static const _debounceDuration = Duration(milliseconds: 300);
@@ -284,16 +299,22 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final auth = ref.watch(authControllerProvider);
-    final exercisesState = ref.watch(exercisesProvider);
+    final exercisesState = ref.watch(exercisesProvider).whenData((list) {
+      if (_equipment == null) return list;
+      return list.where((e) {
+        final text = '${e.name} ${e.description ?? ""}'.toLowerCase();
+        return _materials[_equipment]!.any(text.contains);
+      }).toList();
+    });
     final category = ref.watch(exercisesCategoryProvider);
     final difficulty = ref.watch(exercisesDifficultyProvider);
     final ownerUserId = ref.watch(exercisesOwnerUserIdProvider);
     final teachersAsync = ref.watch(approvedTeachersForFilterProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFF070807),
+      backgroundColor: const Color(0xFF080D0B),
       appBar: AppBar(
-        backgroundColor: const Color(0xFF070807),
+        backgroundColor: const Color(0xFF080D0B),
         title: const Text('Ejercicios'),
         actions: [
           if (auth.isAuthenticated && !auth.isAdmin)
@@ -349,7 +370,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                       ownerUserId: ownerUserId,
                       teachers: teachersAsync.valueOrNull ?? const [],
                       teachersLoading: teachersAsync.isLoading,
-                      hasActiveFilters: category != null ||
+                      hasActiveFilters: _equipment != null ||
+                          category != null ||
                           difficulty != null ||
                           ownerUserId != null ||
                           _searchController.text.trim().isNotEmpty,
@@ -369,6 +391,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                         _applyFilters();
                       },
                       onClear: () {
+                        setState(() => _equipment = null);
                         _searchController.clear();
                         ref.read(exercisesCategoryProvider.notifier).state =
                             null;
@@ -384,6 +407,16 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                             );
                       },
                     ),
+                    const SizedBox(height: 12),
+                    const Text('Material mencionado en el ejercicio'),
+                    Wrap(spacing: 6, children: [
+                      for (final option in _materials.keys)
+                        FilterChip(
+                            label: Text(option),
+                            selected: _equipment == option,
+                            onSelected: (v) =>
+                                setState(() => _equipment = v ? option : null))
+                    ]),
                     const SizedBox(height: 18),
                     Row(
                       children: [
@@ -456,6 +489,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                               'Prueba otra combinación para descubrir más movimientos.',
                           actionLabel: 'Limpiar filtros',
                           onTap: () {
+                            setState(() => _equipment = null);
                             _searchController.clear();
                             ref.read(exercisesCategoryProvider.notifier).state =
                                 null;
@@ -479,11 +513,11 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 }
                 return SliverPadding(
                   padding: EdgeInsets.fromLTRB(
-                  16,
-                  0,
-                  16,
-                  StudentShellLayout.bodyBottomPadding(context),
-                ),
+                    16,
+                    0,
+                    16,
+                    StudentShellLayout.bodyBottomPadding(context),
+                  ),
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -518,7 +552,6 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       ),
     );
   }
-
 }
 
 class _ProposalCtaCard extends StatelessWidget {
@@ -615,10 +648,10 @@ class _ExercisesFilterPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final teacherValue = ownerUserId != null &&
-            teachers.any((t) => t.id == ownerUserId)
-        ? ownerUserId
-        : null;
+    final teacherValue =
+        ownerUserId != null && teachers.any((t) => t.id == ownerUserId)
+            ? ownerUserId
+            : null;
 
     final teacherDropdown = DropdownButtonFormField<String?>(
       key: ValueKey('teacher-$teacherValue-${teachers.length}'),
@@ -697,7 +730,8 @@ class _ExercisesFilterPanel extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        color:
+            theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),

@@ -1,3 +1,4 @@
+import 'package:calistenia_app/core/widgets/calistry_mark.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,6 +88,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     super.dispose();
   }
 
+  bool _sending = false;
+  Future<void> _recover() async {
+    final email = _emailController.text.trim();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Escribe tu correo para recibir el enlace.')));
+      return;
+    }
+    setState(() => _sending = true);
+    var message =
+        'Si existe una cuenta, recibirás un enlace para cambiar la contraseña.';
+    try {
+      await ref.read(authApiProvider).requestPasswordReset(email);
+    } catch (_) {
+      message =
+          'No se pudo enviar el enlace. Vuelve a intentarlo en unos minutos.';
+    }
+    if (!mounted) return;
+    setState(() => _sending = false);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _submit() async {
     if (ref.read(authControllerProvider).busy) return;
     setState(() {
@@ -123,7 +147,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
     if (isDesktop) {
       return Scaffold(
-        backgroundColor: const Color(0xFF070807),
+        backgroundColor: const Color(0xFF080D0B),
         body: LayoutBuilder(
           builder: (context, constraints) {
             final w = constraints.maxWidth;
@@ -158,7 +182,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             Expanded(
                               flex: 9,
                               child: ColoredBox(
-                                color: const Color(0xFF060D0D),
+                                color: const Color(0xFF080D0B),
                                 child: FadeTransition(
                                   opacity: _fade,
                                   child: SlideTransition(
@@ -216,7 +240,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFF060D0D),
+      backgroundColor: const Color(0xFF080D0B),
       body: SafeArea(
         child: FadeTransition(
           opacity: _fade,
@@ -263,39 +287,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     required bool isDesktop,
   }) {
     return [
-      if (!isDesktop) ...[
-        ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(
-                height: 122,
-                width: double.infinity,
-                child: Stack(fit: StackFit.expand, children: [
-                  Image.asset('assets/branding/training.png',
-                      fit: BoxFit.cover, alignment: Alignment.topCenter),
-                  const DecoratedBox(
-                      decoration: BoxDecoration(
-                          gradient: LinearGradient(colors: [
-                    Color(0xDB060D0D),
-                    Colors.transparent
-                  ]))),
-                  const Positioned(
-                      left: 18,
-                      bottom: 16,
-                      child: Text('Calistry',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w900)))
-                ]))),
-        const SizedBox(height: 24),
-      ] else ...[
-        const Text('CALISTRY',
-            style: TextStyle(
-                color: Color(0xFF3DFF9C),
-                letterSpacing: 3,
-                fontWeight: FontWeight.w800)),
-        const SizedBox(height: 14),
-      ],
+      Align(
+          alignment: isDesktop ? Alignment.centerLeft : Alignment.center,
+          child: const CalistryMark()),
+      const SizedBox(height: 20),
       Text(_isSignUp ? 'Crea tu cuenta' : 'Inicia sesión',
           style: theme.textTheme.headlineMedium?.copyWith(
               fontSize: isDesktop ? 28 : 26,
@@ -310,6 +305,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           textAlign: isDesktop ? TextAlign.start : TextAlign.center,
           style: theme.textTheme.bodyLarge?.copyWith(color: Colors.white70)),
       const SizedBox(height: 28),
+      Align(
+          alignment: Alignment.centerLeft,
+          child: Text('Correo electrónico', style: theme.textTheme.labelLarge)),
+      const SizedBox(height: 6),
       TextFormField(
         key: ValueKey('email-$_isSignUp'),
         enabled: !auth.busy,
@@ -319,7 +318,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         keyboardType: TextInputType.emailAddress,
         textInputAction: TextInputAction.next,
         decoration: const InputDecoration(
-          labelText: 'Correo electrónico',
+          hintText: 'nombre@correo.com',
           fillColor: Color(0xFF10201F),
           prefixIcon: Icon(Icons.mail_outline),
         ),
@@ -332,6 +331,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         },
       ),
       const SizedBox(height: 14),
+      Align(
+          alignment: Alignment.centerLeft,
+          child: Text('Contraseña', style: theme.textTheme.labelLarge)),
+      const SizedBox(height: 6),
       TextFormField(
         key: ValueKey('password-$_isSignUp'),
         enabled: !auth.busy,
@@ -345,7 +348,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(
           fillColor: const Color(0xFF10201F),
-          labelText: 'Contraseña',
+          hintText: 'Tu contraseña',
           helperText: _isSignUp ? 'Usa al menos 6 caracteres.' : null,
           prefixIcon: const Icon(Icons.lock_outline),
           suffixIcon: IconButton(
@@ -368,13 +371,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         },
         onFieldSubmitted: (_) => _submit(),
       ),
-      const SizedBox(height: 22),
+      if (!_isSignUp)
+        Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+                onPressed: auth.busy || _sending ? null : _recover,
+                child: Text(
+                    _sending ? 'Enviando…' : '¿Has olvidado tu contraseña?'))),
+      const SizedBox(height: 14),
       ConstrainedBox(
         constraints:
             const BoxConstraints(minHeight: 52, minWidth: double.infinity),
         child: FilledButton.icon(
           style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF3DFF9C),
+              backgroundColor: const Color(0xFF36F59A),
               foregroundColor: const Color(0xFF04210F),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12))),
@@ -417,7 +427,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   setState(() => _google = true);
                   auth.signInWithGoogle();
                 },
-          icon: const Icon(Icons.account_circle_outlined),
+          icon: Image.asset('assets/branding/google_g.png',
+              width: 20, height: 20),
           label: Text(
             auth.busy && _google
                 ? 'Conectando con Google...'
@@ -514,7 +525,7 @@ class _BrandPanel extends StatelessWidget {
                   const TextSpan(text: 'Tu cuerpo.\nTu ritmo.\n', children: [
                     TextSpan(
                         text: 'Tu progreso.',
-                        style: TextStyle(color: Color(0xFF3DFF9C)))
+                        style: TextStyle(color: Color(0xFF36F59A)))
                   ]),
                   style: Theme.of(context).textTheme.displayLarge?.copyWith(
                       fontSize: 48,

@@ -15,10 +15,11 @@ class _IdleAuth extends ChangeNotifier implements AuthController {
 }
 
 void main() {
-  for (final width in [320.0, 1280.0]) {
+  for (final width in [320.0, 1024.0, 1280.0, 1920.0]) {
     testWidgets('Portada y registro a ${width}px', (tester) async {
-      await tester.binding.setSurfaceSize(Size(width, 740));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 740);
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(const MaterialApp(home: LandingScreen()));
       await tester.pumpAndSettle();
       expect(find.text('Crear cuenta'), findsWidgets);
@@ -26,13 +27,23 @@ void main() {
           widget is Image &&
           widget.image == const AssetImage('assets/branding/training.png'));
       final before = tester.getRect(photo);
-      if (width >= 760) expect(before.left, greaterThan(width / 2));
-      await tester.ensureVisible(find.text('Cómo funciona'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cómo funciona').hitTestable());
-      await tester.pumpAndSettle();
-      expect(find.text('Cómo funciona Calistry').hitTestable(), findsOneWidget);
-      if (width >= 760) expect(tester.getRect(photo), before);
+      final steps = find.text('Tu calistenia en 5 pasos');
+      if (width >= 760) {
+        expect(before.left, 0);
+        expect(tester.getRect(steps).left, greaterThan(before.right));
+        expect(find.text('Cómo funciona'), findsNothing);
+        await tester.scrollUntilVisible(
+            find.text('Ir al inicio de sesión'), 350,
+            scrollable: find.byType(Scrollable).first);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(photo), before);
+      } else {
+        await tester.ensureVisible(find.text('Cómo funciona'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cómo funciona').hitTestable());
+        await tester.pumpAndSettle();
+        expect(steps.hitTestable(), findsOneWidget);
+      }
       await tester.pumpWidget(ProviderScope(overrides: [
         authControllerProvider.overrideWith((ref) => _IdleAuth())
       ], child: const MaterialApp(home: LoginScreen(initialSignUp: true))));
@@ -41,7 +52,8 @@ void main() {
       await tester.pump();
       expect(find.byTooltip('Ocultar contraseña'), findsOneWidget);
       await tester.ensureVisible(find.text('Crear cuenta'));
-      await tester.tap(find.text('Crear cuenta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Crear cuenta').hitTestable());
       await tester.pumpAndSettle();
       expect(find.text('Introduce un correo válido.'), findsOneWidget);
     });

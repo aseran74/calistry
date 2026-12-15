@@ -1,3 +1,5 @@
+import 'package:calistenia_app/core/api/api_providers.dart';
+import 'package:calistenia_app/features/progress/presentation/providers/progress_provider.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +18,63 @@ class RoutinePlayerScreen extends ConsumerStatefulWidget {
 }
 
 class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
+  final _elapsed = Stopwatch();
+  final _hold = Stopwatch();
+  final _holds = <String, int>{};
+  Timer? _tick;
+  int _restTotal = 30;
+  bool _saving = false;
+  bool _saved = false;
+  bool _failed = false;
+  void _toggleHold() {
+    if (_hold.isRunning) {
+      _hold.stop();
+      _tick?.cancel();
+    } else {
+      _hold.start();
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+    setState(() {});
+  }
+
+  void _storeHold(String name) {
+    _tick?.cancel();
+    _hold.stop();
+    if (_hold.elapsed.inSeconds > 0) {
+      _holds[name] = (_holds[name] ?? 0) + _hold.elapsed.inSeconds;
+    }
+    _hold.reset();
+  }
+
+  Future<void> _save() async {
+    if (_saving || _saved) return;
+    _elapsed.stop();
+    setState(() {
+      _saving = true;
+      _failed = false;
+    });
+    try {
+      await ref.read(apiClientProvider).saveProgress(
+          routineId: widget.routineId,
+          durationSeconds: _elapsed.elapsed.inSeconds,
+          notes: _holds.isEmpty
+              ? null
+              : _holds.entries
+                  .map((e) => '${e.key}: ${e.value} s')
+                  .join(' · '));
+      if (!mounted) return;
+      ref.invalidate(userProgressListProvider);
+      ref.invalidate(userStatsProvider);
+      _saved = true;
+    } catch (_) {
+      _failed = true;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   int _currentIndex = 0;
   bool _isResting = false;
   int _restSecondsLeft = 0;
@@ -28,6 +87,7 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
   void dispose() {
     _timer?.cancel();
     _mediaOverlayTimer?.cancel();
+    _tick?.cancel();
     super.dispose();
   }
 
@@ -46,6 +106,7 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
   void _startRest(int seconds) {
     setState(() {
       _isResting = true;
+      _restTotal = seconds;
       _restSecondsLeft = seconds;
     });
     _timer?.cancel();
@@ -71,6 +132,14 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: const Text('Entrenando'),
+        actions: [
+          if (!_isResting && !_saving && !_saved && !_failed)
+            TextButton.icon(
+                onPressed: _toggleHold,
+                icon:
+                    Icon(_hold.isRunning ? Icons.pause : Icons.timer_outlined),
+                label: Text('Isometría · ${_hold.elapsed.inSeconds} s'))
+        ],
         elevation: 0,
       ),
       body: detailAsync.when(
@@ -87,6 +156,7 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
 
           final item = exercises[_currentIndex];
           final exercise = item.exercise;
+          if (!_elapsed.isRunning) _elapsed.start();
 
           if (_lastOverlayItemId != item.id) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -103,8 +173,8 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
               ),
               const SizedBox(height: 20),
               Text('EJERCICIO ${_currentIndex + 1} DE ${exercises.length}',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.primary)),
+                  style: theme.textTheme.labelLarge
+                      ?.copyWith(color: theme.colorScheme.primary)),
 
               Expanded(
                 child: Container(
@@ -120,21 +190,23 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
                       children: [
                         Center(
                           child: (exercise?.videoUrl != null &&
-                              exercise!.videoUrl!.isNotEmpty)
+                                  exercise!.videoUrl!.isNotEmpty)
                               ? ExerciseVideoPlayer(
-                              videoUrl: exercise.videoUrl!, aspectRatio: 16 / 9)
+                                  videoUrl: exercise.videoUrl!,
+                                  aspectRatio: 16 / 9)
                               : (exercise?.gifUrl != null &&
-                              exercise!.gifUrl!.isNotEmpty)
-                              ? Image.network(
-                            exercise.gifUrl!,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) =>
-                                Icon(
-                                Icons.fitness_center, size: 80,
-                                color: theme.colorScheme.primary),
-                          )
-                              : Icon(Icons.fitness_center, size: 80,
-                              color: theme.colorScheme.primary),
+                                      exercise!.gifUrl!.isNotEmpty)
+                                  ? Image.network(
+                                      exercise.gifUrl!,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) => Icon(
+                                          Icons.fitness_center,
+                                          size: 80,
+                                          color: theme.colorScheme.primary),
+                                    )
+                                  : Icon(Icons.fitness_center,
+                                      size: 80,
+                                      color: theme.colorScheme.primary),
                         ),
                         if (_showMediaPrescription)
                           Align(
@@ -144,7 +216,7 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 8),
                               decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.65),
+                                color: Colors.black.withValues(alpha: 0.65),
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
@@ -163,8 +235,8 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
 
               Text(
                 exercise?.name ?? 'Ejercicio',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold),
+                style: theme.textTheme.headlineMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 12),
@@ -172,25 +244,28 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
               // INDICADOR VISUAL DE SERIES Y REPS
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 40),
-                padding: const EdgeInsets.symmetric(
-                    vertical: 16, horizontal: 24),
+                padding:
+                    const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer.withOpacity(0.3),
+                  color: theme.colorScheme.secondaryContainer
+                      .withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                      color: theme.colorScheme.secondary.withOpacity(0.1)),
+                      color:
+                          theme.colorScheme.secondary.withValues(alpha: 0.1)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _buildExerciseStat(
                         theme, Icons.repeat, '${item.sets ?? 1}', 'SERIES'),
-                    Container(height: 30,
+                    Container(
+                        height: 30,
                         width: 1,
-                        color: theme.colorScheme.secondary.withOpacity(0.2)),
-                    _buildExerciseStat(
-                        theme, Icons.fitness_center, '${item.reps ?? '--'}',
-                        'REPS'),
+                        color:
+                            theme.colorScheme.secondary.withValues(alpha: 0.2)),
+                    _buildExerciseStat(theme, Icons.fitness_center,
+                        '${item.reps ?? '--'}', 'REPS'),
                   ],
                 ),
               ),
@@ -200,16 +275,26 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
                 child: Row(
                   children: [
                     IconButton.outlined(
-                      onPressed: _currentIndex > 0 ? () =>
-                          setState(() => _currentIndex--) : null,
+                      onPressed: _currentIndex > 0
+                          ? () {
+                              _storeHold(exercise?.name ?? item.exerciseId);
+                              setState(() => _currentIndex--);
+                            }
+                          : null,
                       icon: const Icon(Icons.arrow_back_ios_new),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
                       child: FilledButton(
-                        style: FilledButton.styleFrom(padding: const EdgeInsets
-                            .symmetric(vertical: 16)),
+                        style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16)),
                         onPressed: () {
+                          _storeHold(exercise?.name ?? item.exerciseId);
+                          if (_currentIndex == exercises.length - 1) {
+                            setState(() => _currentIndex++);
+                            _save();
+                            return;
+                          }
                           final rest = item.restSeconds ?? 30;
                           if (rest > 0 &&
                               _currentIndex < exercises.length - 1) {
@@ -234,8 +319,8 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
   }
 
   // MÉTODO AUXILIAR CORREGIDO (DENTRO DE LA CLASE)
-  Widget _buildExerciseStat(ThemeData theme, IconData icon, String value,
-      String label) {
+  Widget _buildExerciseStat(
+      ThemeData theme, IconData icon, String value, String label) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -257,7 +342,7 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
           style: theme.textTheme.labelSmall?.copyWith(
             fontWeight: FontWeight.w900,
             letterSpacing: 1.1,
-            color: theme.colorScheme.secondary.withOpacity(0.8),
+            color: theme.colorScheme.secondary.withValues(alpha: 0.8),
           ),
         ),
       ],
@@ -274,22 +359,25 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
           Stack(
             alignment: Alignment.center,
             children: [
-              SizedBox(width: 180,
+              SizedBox(
+                  width: 180,
                   height: 180,
                   child: CircularProgressIndicator(
-                      value: _restSecondsLeft / 30, strokeWidth: 8)),
-              Text(
-                  '${_restSecondsLeft}s', style: theme.textTheme.displayMedium),
+                      value: _restSecondsLeft / _restTotal, strokeWidth: 8)),
+              Text('${_restSecondsLeft}s',
+                  style: theme.textTheme.displayMedium),
             ],
           ),
           const SizedBox(height: 40),
           TextButton(
-            onPressed: () =>
-                setState(() {
-                  _isResting = false;
-                  _currentIndex++;
-                }),
-            child: const Text('SALTAR DESCANSO'),
+            onPressed: () {
+              _timer?.cancel();
+              setState(() {
+                _isResting = false;
+                _currentIndex++;
+              });
+            },
+            child: const Text('Saltar descanso'),
           ),
         ],
       ),
@@ -307,8 +395,22 @@ class _RoutinePlayerScreenState extends ConsumerState<RoutinePlayerScreen> {
           const SizedBox(height: 10),
           Text(name),
           const SizedBox(height: 40),
-          FilledButton(onPressed: () => Navigator.of(context).pop(),
-              child: const Text('SALIR')),
+          if (_holds.isNotEmpty)
+            Text(_holds.entries
+                .map((e) => '${e.key} · ${e.value} s')
+                .join(' · ')),
+          if (_saving)
+            const CircularProgressIndicator()
+          else if (_failed) ...[
+            const Text('No se pudo guardar la sesión.'),
+            FilledButton(onPressed: _save, child: const Text('Reintentar')),
+            TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Salir sin guardar'))
+          ] else
+            FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Volver'))
         ],
       ),
     );

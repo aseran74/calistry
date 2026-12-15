@@ -281,6 +281,13 @@ class SupabaseAuthApi {
 
   /// Web → origen + `/auth.html` (allow-list en Dashboard).
   /// Móvil → `com.alvaro.calisteniaapp://auth-callback`.
+  Future<void> requestPasswordReset(String email) =>
+      _auth.resetPasswordForEmail(email,
+          redirectTo: kIsWeb ? Uri.base.resolve('/').toString() : _redirectUri);
+  Future<void> changePassword(String password) async {
+    await _auth.updateUser(UserAttributes(password: password));
+  }
+
   String get _redirectUri {
     if (!kIsWeb) return ApiConfig.authRedirectUri;
     final resolved = Uri.base.resolve('auth.html');

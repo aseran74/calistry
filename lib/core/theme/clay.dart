@@ -3,8 +3,8 @@ import 'package:calistenia_app/core/theme/theme.dart';
 
 /// Tokens y helpers para el look “clay” (cards suaves + lima) sobre fondo oscuro.
 abstract final class Clay {
-  static const Color canvas = Color(0xFF070807);
-  static const Color panel = Color(0xFF141814);
+  static const Color canvas = Color(0xFF080D0B);
+  static const Color panel = Color(0xFF141C18);
   static const Color panelRaised = Color(0xFF1B211C);
   static const Color panelSoft = Color(0xFF101510);
   static const Color lime = AppTheme.primary;
@@ -13,7 +13,7 @@ abstract final class Clay {
   static const Color mint = Color(0xFF7CFFDA);
 
   /// Texto secundario sobre canvas/panel (objetivo ≥4.5:1 vs canvas).
-  static const Color inkMuted = Color(0xFFC8CEC8);
+  static const Color inkMuted = Color(0xFFA0ADA6);
 
   /// Gradiente del hero del dashboard (dark + lima).
   static const Color heroDeep = Color(0xFF1A3224);
