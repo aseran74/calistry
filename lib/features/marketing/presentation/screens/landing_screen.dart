@@ -27,7 +27,8 @@ TextStyle _landingDisplay(BuildContext context, double fontSize) {
   final base = Theme.of(context).textTheme.displaySmall ?? const TextStyle();
   return base.copyWith(
     fontSize: fontSize,
-    fontWeight: FontWeight.w800,
+    fontFamily: "Gilroy",
+    fontWeight: FontWeight.w900,
     color: Colors.white,
     height: 1.05,
   );
@@ -83,20 +84,36 @@ class _LandingScreenState extends State<LandingScreen> {
         ),
         slivers: [
           SliverToBoxAdapter(child: _LandingNav(isNarrow: isNarrow)),
-          if (!split)
+          if (split)
             SliverToBoxAdapter(
-              child: _Hero(
-                isNarrow: isNarrow,
-                onScrollToFeatures: _scrollToFeatures,
-              ),
-            ),
+                child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        isNarrow ? 22 : 52, 36, isNarrow ? 22 : 52, 12),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const _Kicker(),
+                          const SizedBox(height: 14),
+                          Text('Planifica tu semana.\nRegistra cada serie.',
+                              style: _landingDisplay(
+                                  context, (width * .035).clamp(30, 58))),
+                          const SizedBox(height: 14),
+                          Text(
+                              'Crea rutinas de calistenia y consulta tus marcas para decidir cómo avanzar en la próxima sesión.',
+                              style: _landingStyle(context,
+                                  fontSize: 16,
+                                  height: 1.5,
+                                  color: Colors.white70))
+                        ])))
+          else
+            SliverToBoxAdapter(
+                child: _Hero(
+                    isNarrow: isNarrow, onScrollToFeatures: _scrollToFeatures)),
           SliverToBoxAdapter(
             key: _featuresKey,
             child: _LandingPitchSteps(isNarrow: isNarrow),
           ),
-          SliverToBoxAdapter(
-            child: _TrainingGallery(isNarrow: isNarrow),
-          ),
+          SliverToBoxAdapter(child: _TrainingGallery(isNarrow: isNarrow)),
           SliverToBoxAdapter(
             child: _FeatureGrid(isNarrow: isNarrow),
           ),
@@ -112,8 +129,7 @@ class _LandingScreenState extends State<LandingScreen> {
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                        const Expanded(
-                            flex: 40, child: _TrainingPhoto(left: true)),
+                        const Expanded(flex: 40, child: _TrainingPhoto()),
                         Expanded(flex: 60, child: content),
                       ])
                 : content));
@@ -121,43 +137,51 @@ class _LandingScreenState extends State<LandingScreen> {
 }
 
 class _TrainingPhoto extends StatelessWidget {
-  const _TrainingPhoto({this.left = false});
-  final bool left;
+  const _TrainingPhoto();
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
         Image.asset('assets/branding/training.png',
             fit: BoxFit.cover,
             alignment: Alignment.topCenter,
             excludeFromSemantics: true),
-        DecoratedBox(
+        const DecoratedBox(
             decoration: BoxDecoration(
                 gradient: LinearGradient(
-                    begin: left ? Alignment.centerRight : Alignment.centerLeft,
-                    end: left ? Alignment.centerLeft : Alignment.centerRight,
-                    colors: const [LandingScreen._bg, Colors.transparent],
-                    stops: const [0, .18]))),
-        if (left)
-          const DecoratedBox(
-              decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Color(0xeb080D0B)],
-                      stops: [.45, 1])),
-              child: Align(
-                  alignment: Alignment.bottomLeft,
-                  child: Padding(
-                      padding: EdgeInsets.all(40),
-                      child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text('Tu cuerpo.\nTu ritmo.\nTu progreso.',
-                              style: TextStyle(
-                                  fontFamily: 'Space Grotesk',
-                                  fontSize: 46,
-                                  fontWeight: FontWeight.bold,
-                                  height: 1.04,
-                                  color: Colors.white)))))),
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0xeb080D0B)],
+                    stops: [.45, 1])),
+            child: Align(
+                alignment: Alignment.bottomLeft,
+                child: Padding(
+                    padding: EdgeInsets.all(40),
+                    child: FittedBox(
+                        fit: BoxFit.scaleDown, child: _Headline(size: 60))))),
       ]);
+}
+
+class _Kicker extends StatelessWidget {
+  const _Kicker();
+  @override
+  Widget build(BuildContext context) => const Text('CALISTENIA',
+      style: TextStyle(
+          color: LandingScreen._accent,
+          fontSize: 12,
+          letterSpacing: 3,
+          fontWeight: FontWeight.w800));
+}
+
+class _Headline extends StatelessWidget {
+  const _Headline({required this.size});
+  final double size;
+  @override
+  Widget build(BuildContext context) => Text.rich(
+      const TextSpan(text: 'Tu cuerpo.\nTu ritmo.\n', children: [
+        TextSpan(
+            text: 'Tu progreso.',
+            style: TextStyle(color: LandingScreen._accent))
+      ]),
+      style: _landingDisplay(context, size).copyWith(letterSpacing: -1.3));
 }
 
 class _LandingNav extends StatelessWidget {
@@ -238,45 +262,53 @@ class _Hero extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
 
     final inset = isNarrow ? 20.0 : 48.0;
-    final title = Text.rich(
-        const TextSpan(text: 'Tu cuerpo.\nTu ritmo.\n', children: [
-          TextSpan(
-              text: 'Tu progreso.',
-              style: TextStyle(color: LandingScreen._accent))
-        ]),
-        style: _landingDisplay(context, (width * .075).clamp(23.0, 40.0))
-            .copyWith(letterSpacing: -1, height: 1.07));
-    return Center(
-        child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: inset, vertical: 16),
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1120),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Stack(alignment: Alignment.bottomLeft, children: [
+        SizedBox(
+            height: (width * .86).clamp(300, 440),
+            width: double.infinity,
+            child: Image.asset('assets/branding/training.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
+                excludeFromSemantics: true)),
+        const Positioned.fill(
+            child: DecoratedBox(
+                decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+              Colors.transparent,
+              Color(0x99080D0B),
+              LandingScreen._bg
+            ],
+                        stops: [
+              .26,
+              .66,
+              1
+            ])))),
+        Padding(
+            padding: EdgeInsets.symmetric(horizontal: inset),
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(children: [
-                        Expanded(flex: 59, child: title),
-                        Expanded(
-                            flex: 41,
-                            child: SizedBox(
-                                height: (width * .46).clamp(144.0, 240.0),
-                                child: const _TrainingPhoto()))
-                      ]),
-                      const SizedBox(height: 20),
-                      ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 480),
-                          child: Text(
-                              'Diseña tu rutina de calistenia, planifica la semana y registra tu progreso sesión a sesión.',
-                              style: _landingStyle(context,
-                                  fontSize: 16,
-                                  height: 1.5,
-                                  color: Colors.white.withValues(alpha: .84)))),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                          width: double.infinity,
-                          child: _HeroActions(
-                              onScrollToFeatures: onScrollToFeatures))
-                    ]))));
+                      const _Kicker(),
+                      const SizedBox(height: 10),
+                      _Headline(size: (width * .125).clamp(38, 60))
+                    ])))
+      ]),
+      Padding(
+          padding: EdgeInsets.fromLTRB(inset, 16, inset, 22),
+          child: Text(
+              'Diseña tu rutina de calistenia, planifica la semana y registra cada serie.',
+              style: _landingStyle(context,
+                  fontSize: 16, height: 1.5, color: Colors.white70))),
+      Padding(
+          padding: EdgeInsets.symmetric(horizontal: inset),
+          child: _HeroActions(onScrollToFeatures: onScrollToFeatures))
+    ]);
   }
 }
 
@@ -438,24 +470,66 @@ class _TrainingGallery extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Entrena con ritmo',
+                    Text('Movimientos de calistenia',
                         style: _landingDisplay(context, isNarrow ? 24 : 28)),
-                    const SizedBox(height: 8),
-                    const Text('Fuerza, control y constancia en cada sesión.',
-                        style: TextStyle(color: Color(0xffA0ADA6))),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 16),
                     Row(children: [
-                      for (final asset in ['strength', 'movement']) ...[
-                        if (asset == 'movement') const SizedBox(width: 12),
+                      for (final (asset, label) in const [
+                        ('lever', 'Dominadas'),
+                        ('bar', 'Muscle-up'),
+                        ('strength', 'Flexiones')
+                      ]) ...[
+                        if (asset != 'lever') const SizedBox(width: 10),
                         Expanded(
                             child: ClipRRect(
-                                borderRadius: BorderRadius.circular(16),
-                                child: AspectRatio(
-                                    aspectRatio: isNarrow ? 0.9 : 1.55,
-                                    child: Image.asset(
-                                        'assets/branding/$asset.jpg',
-                                        fit: BoxFit.cover,
-                                        excludeFromSemantics: true))))
+                                borderRadius: BorderRadius.circular(14),
+                                child: Stack(
+                                    alignment: Alignment.bottomLeft,
+                                    children: [
+                                      AspectRatio(
+                                          aspectRatio: isNarrow ? 0.67 : 0.88,
+                                          child: Image.asset(
+                                              'assets/branding/$asset.jpg',
+                                              fit: BoxFit.cover,
+                                              excludeFromSemantics: true)),
+                                      const Positioned.fill(
+                                          child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                  gradient: LinearGradient(
+                                                      begin:
+                                                          Alignment.topCenter,
+                                                      end: Alignment
+                                                          .bottomCenter,
+                                                      colors: [
+                                            Colors.transparent,
+                                            Color(0xF005100D)
+                                          ],
+                                                      stops: [
+                                            .38,
+                                            1
+                                          ])))),
+                                      Padding(
+                                          padding:
+                                              EdgeInsets.all(isNarrow ? 7 : 16),
+                                          child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    const SizedBox(
+                                                        width: 24,
+                                                        height: 3,
+                                                        child: ColoredBox(
+                                                            color: LandingScreen
+                                                                ._accent)),
+                                                    const SizedBox(height: 9),
+                                                    Text(label,
+                                                        style: _landingDisplay(
+                                                            context,
+                                                            isNarrow ? 17 : 22))
+                                                  ])))
+                                    ])))
                       ]
                     ])
                   ]))));
@@ -658,7 +732,7 @@ class _ClosingCta extends StatelessWidget {
                       style: _landingStyle(
                         context,
                         fontSize: 15,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w900,
                         color: const Color(0xFF04210F),
                       ),
                     ),

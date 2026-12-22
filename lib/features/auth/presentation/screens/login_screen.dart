@@ -287,13 +287,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     required bool isDesktop,
   }) {
     return [
-      Align(
-          alignment: isDesktop ? Alignment.centerLeft : Alignment.center,
-          child: const CalistryMark()),
-      const SizedBox(height: 20),
+      if (isDesktop)
+        const Align(
+            alignment: Alignment.centerLeft, child: CalistryMark(width: 192))
+      else
+        ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Stack(alignment: Alignment.centerLeft, children: [
+              Image.asset('assets/branding/lever.jpg',
+                  height: 104,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -.42),
+                  excludeFromSemantics: true),
+              const Positioned.fill(
+                  child: DecoratedBox(
+                      decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: [
+                Color(0xff081812),
+                Color(0xC2081812),
+                Colors.transparent
+              ], stops: [
+                0,
+                .43,
+                1
+              ])))),
+              const Padding(padding: EdgeInsets.all(16), child: CalistryMark())
+            ])),
+      const SizedBox(height: 22),
       Text(_isSignUp ? 'Crea tu cuenta' : 'Inicia sesión',
           style: theme.textTheme.headlineMedium?.copyWith(
-              fontSize: isDesktop ? 28 : 26,
+              fontFamily: "Gilroy",
+              fontSize: isDesktop ? 40 : 32,
               fontWeight: FontWeight.w900,
               letterSpacing: -.8,
               color: Colors.white)),
@@ -319,7 +344,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         textInputAction: TextInputAction.next,
         decoration: const InputDecoration(
           hintText: 'nombre@correo.com',
-          fillColor: Color(0xFF10201F),
+          fillColor: Color(0xFF121D19),
           prefixIcon: Icon(Icons.mail_outline),
         ),
         validator: (value) {
@@ -347,7 +372,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         obscureText: _obscure,
         textInputAction: TextInputAction.done,
         decoration: InputDecoration(
-          fillColor: const Color(0xFF10201F),
+          fillColor: const Color(0xFF121D19),
           hintText: 'Tu contraseña',
           helperText: _isSignUp ? 'Usa al menos 6 caracteres.' : null,
           prefixIcon: const Icon(Icons.lock_outline),
@@ -398,8 +423,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     color: Colors.white,
                   ),
                 )
-              : Icon(
-                  _isSignUp ? Icons.person_add_rounded : Icons.login_rounded),
+              : const Icon(Icons.arrow_forward_rounded),
+          iconAlignment: IconAlignment.end,
           label: Text(_isSignUp ? 'Crear cuenta' : 'Iniciar sesión'),
         ),
       ),
@@ -505,8 +530,10 @@ class _BrandPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Stack(fit: StackFit.expand, children: [
-      Image.asset('assets/branding/training.png',
-          fit: BoxFit.cover, alignment: Alignment.topCenter),
+      Image.asset('assets/branding/lever.jpg',
+          fit: BoxFit.cover,
+          alignment: const Alignment(0, -.55),
+          excludeFromSemantics: true),
       const DecoratedBox(
           decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -528,7 +555,8 @@ class _BrandPanel extends StatelessWidget {
                         style: TextStyle(color: Color(0xFF36F59A)))
                   ]),
                   style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                      fontSize: 48,
+                      fontFamily: "Gilroy",
+                      fontSize: 58,
                       height: 1,
                       fontWeight: FontWeight.w900,
                       color: Colors.white))))
