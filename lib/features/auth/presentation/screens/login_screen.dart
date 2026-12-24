@@ -76,7 +76,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _appVersionLine = 'Versión 1.8.4 (14)');
+      setState(() => _appVersionLine = 'Versión 1.8.5 (15)');
     }
   }
 
