@@ -26,14 +26,17 @@
       localStorage.setItem('flutter-web-auth-2', href);
 
       // Si no hay opener, reenvía al index para que supabase_flutter
-      // detecte ?code= / #access_token= (Fase 3 / deep link web).
+      // detecte ?code= / #access_token= (mismo origen que inició OAuth).
       const params = window.location.search || '';
       const hash = window.location.hash || '';
       if (params.indexOf('code=') !== -1 || hash.indexOf('access_token') !== -1) {
-        window.location.replace('/' + params + hash);
+        // Conserva query en la raíz; el hash de ruta Flutter se añade vacío
+        // o se mantiene si ya venía (PKCE usa ?code=, no el fragment).
+        window.location.replace('/' + params + (hash || ''));
         return;
       }
-      window.close();
+      window.location.replace('/');
+
     }
 
     postAuthenticationMessage();

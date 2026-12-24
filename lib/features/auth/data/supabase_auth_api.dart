@@ -15,7 +15,7 @@ class SupabaseAuthApi {
     final session = _auth.currentSession;
     if (session == null) return null;
     try {
-      return _sessionFromSupabase(session);
+      return sessionFromSupabase(session);
     } catch (_) {
       return null;
     }
@@ -67,9 +67,8 @@ class SupabaseAuthApi {
 
   /// Abre el flujo OAuth de Google (PKCE).
   ///
-  /// - **Web**: navega en la misma pestaña (`_self`); la sesión llega tras el
-  ///   redirect vía `detectSessionInUri` al recargar la app.
-  /// - **Móvil**: deep link + `onAuthStateChange`; este método espera la sesión.
+  /// - **Web**: navega en la misma pestaña; la sesión llega tras el redirect.
+  /// - **Móvil**: abre el navegador, espera deep link + sesión (o timeout).
   Future<AuthSession?> signInWithGoogle() async {
     try {
       if (kIsWeb) {
@@ -81,7 +80,6 @@ class SupabaseAuthApi {
         if (!launched) {
           throw Exception('No se pudo abrir el login con Google.');
         }
-        // Full-page redirect: no hay sesión en este ciclo de vida.
         return null;
       }
 
@@ -102,11 +100,42 @@ class SupabaseAuthApi {
     } on AuthException catch (e) {
       throw Exception(e.message);
     } on TimeoutException {
+      // Por si el deep link ya dejó sesión en el cliente.
+      final existing = currentClientSession();
+      if (existing != null) return existing;
       throw Exception(
         'Google OAuth no devolvió sesión a tiempo. '
-        'Comprueba Redirect URLs y el provider Google en Supabase '
-        '(redirect: $_redirectUri).',
+        'Comprueba Redirect URLs (com.alvaro.calisteniaapp://auth-callback) '
+        'y el provider Google en Supabase.',
       );
+    }
+  }
+
+  Future<AuthSession> _waitForSignedInSession({
+    required Duration timeout,
+  }) async {
+    final existing = _auth.currentSession;
+    if (existing != null) {
+      return _sessionFromSupabase(existing);
+    }
+
+    final completer = Completer<AuthSession>();
+    late final StreamSubscription<AuthState> sub;
+    sub = _auth.onAuthStateChange.listen((data) {
+      if (completer.isCompleted) return;
+      if (data.event == AuthChangeEvent.signedIn && data.session != null) {
+        try {
+          completer.complete(_sessionFromSupabase(data.session));
+        } catch (e, st) {
+          completer.completeError(e, st);
+        }
+      }
+    });
+
+    try {
+      return await completer.future.timeout(timeout);
+    } finally {
+      await sub.cancel();
     }
   }
 
@@ -210,49 +239,26 @@ class SupabaseAuthApi {
     );
   }
 
-  Future<AuthSession> _waitForSignedInSession({
-    required Duration timeout,
-  }) async {
-    final existing = _auth.currentSession;
-    if (existing != null) {
-      return _sessionFromSupabase(existing);
-    }
-
-    final completer = Completer<AuthSession>();
-    late final StreamSubscription<AuthState> sub;
-    sub = _auth.onAuthStateChange.listen((data) {
-      if (completer.isCompleted) return;
-      if (data.event == AuthChangeEvent.signedIn && data.session != null) {
-        try {
-          completer.complete(_sessionFromSupabase(data.session));
-        } catch (e, st) {
-          completer.completeError(e, st);
-        }
-      }
-      if (data.event == AuthChangeEvent.signedOut) {
-        // Ignorar; el usuario puede cancelar y reintentar.
-      }
-    });
-
-    try {
-      return await completer.future.timeout(timeout);
-    } finally {
-      await sub.cancel();
-    }
-  }
-
-  AuthSession _sessionFromSupabase(Session? session) {
+  AuthSession? sessionFromSupabase(Session? session) {
     if (session == null ||
         session.accessToken.isEmpty ||
         session.refreshToken == null ||
         session.refreshToken!.isEmpty) {
-      throw Exception('La respuesta de autenticación no es válida.');
+      return null;
     }
     return AuthSession(
       accessToken: session.accessToken,
       refreshToken: session.refreshToken!,
       user: _userFromSupabase(session.user),
     );
+  }
+
+  AuthSession _sessionFromSupabase(Session? session) {
+    final res = sessionFromSupabase(session);
+    if (res == null) {
+      throw Exception('La respuesta de autenticación no es válida.');
+    }
+    return res;
   }
 
   AuthUser _userFromSupabase(User user) {
@@ -279,23 +285,27 @@ class SupabaseAuthApi {
     );
   }
 
-  /// Web → origen + `/auth.html` (allow-list en Dashboard).
+  /// Web → mismo origen + `/auth.html` (debe estar en Redirect URLs).
   /// Móvil → `com.alvaro.calisteniaapp://auth-callback`.
+  ///
+  /// Importante: el redirect debe coincidir con el origen donde se inició OAuth
+  /// (PKCE verifier en localStorage). Si Supabase cae al Site URL
+  /// (`localhost:3000`) y Flutter corre en otro puerto, el login falla.
   Future<void> requestPasswordReset(String email) =>
-      _auth.resetPasswordForEmail(email,
-          redirectTo: kIsWeb ? Uri.base.resolve('/').toString() : _redirectUri);
+      _auth.resetPasswordForEmail(email, redirectTo: _redirectUri);
   Future<void> changePassword(String password) async {
     await _auth.updateUser(UserAttributes(password: password));
   }
 
   String get _redirectUri {
     if (!kIsWeb) return ApiConfig.authRedirectUri;
-    final resolved = Uri.base.resolve('auth.html');
+    final base = Uri.base;
+    // Forzar path fijo: evita que el hash (#/login) rompa resolve('auth.html').
     return Uri(
-      scheme: resolved.scheme,
-      host: resolved.host,
-      port: resolved.hasPort ? resolved.port : null,
-      path: resolved.path,
+      scheme: base.scheme,
+      host: base.host,
+      port: base.hasPort ? base.port : null,
+      path: '/auth.html',
     ).toString();
   }
 

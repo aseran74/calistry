@@ -12,17 +12,24 @@ Cliente Flutter usa solo la **anon / publishable key** (nunca `service_role`).
 
 **Site URL**
 
-- `https://calistry.vercel.app`
+- `https://calistry.vercel.app`  
+  **No** pongas `http://localhost:3000` como Site URL: si el `redirectTo` no está allow-listed, Supabase cae aquí y Google OAuth deja un `?code=` en el puerto equivocado (PKCE se rompe).
 
 **Redirect URLs** (Additional Redirect URLs) — añade exactamente:
 
 ```
 http://localhost:3000/**
+http://localhost:3000/auth.html
 http://localhost:5000/**
+http://localhost:5000/auth.html
 http://localhost:8080/**
+http://localhost:8080/auth.html
 http://127.0.0.1:3000/**
+http://127.0.0.1:3000/auth.html
 http://127.0.0.1:5000/**
+http://127.0.0.1:5000/auth.html
 http://127.0.0.1:8080/**
+http://127.0.0.1:8080/auth.html
 http://localhost:*/**
 http://127.0.0.1:*/**
 https://calistry.vercel.app/**
@@ -33,8 +40,9 @@ com.alvaro.calisteniaapp://auth-callback
 
 Notas:
 
-- Flutter web (`flutter run -d chrome`) usa un puerto variable; si el wildcard de puerto no está disponible en tu plan/UI, añade el puerto concreto que muestre la consola (`http://localhost:XXXX/auth.html` y `http://localhost:XXXX/**`).
+- Flutter web (`flutter run -d chrome`) usa un puerto variable; mira la consola y añade `http://localhost:XXXX/**` + `http://localhost:XXXX/auth.html` si el wildcard no aplica.
 - El callback nativo de Supabase (`…/auth/v1/callback`) debe figurar también en **Google Cloud** (Authorized redirect URIs).
+- Si tras Google ves `http://localhost:3000/?code=...` sin entrar en la app: Site URL / Redirect URLs mal puestos (ver [`AUTH_GOOGLE_CALISTENIA.md`](./AUTH_GOOGLE_CALISTENIA.md)).
 
 ### 2. Authentication → Providers → Google
 
@@ -82,4 +90,4 @@ flutter run -d chrome
 ## Fases
 
 - **Fase 6/7:** cutover InsForge → Supabase **cerrado** (runtime/Vercel solo Calistry; datos beta InsForge abandonados).
-- **Pendiente:** configurar Google OAuth en Dashboard; luego release producción/stores.
+- **Google OAuth:** provider + Client ID/Secret en Dashboard; validar redirects locales/prod (ver arriba).

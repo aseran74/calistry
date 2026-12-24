@@ -76,7 +76,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _appVersionLine = 'Versión 1.8.1 (11)');
+      setState(() => _appVersionLine = 'Versión 1.8.4 (14)');
     }
   }
 
@@ -132,11 +132,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     ref.listen(authControllerProvider, (previous, next) {
-      if (next.busy || !next.isAuthenticated) return;
+      // No exigir !busy: tras Google OAuth a veces llega authenticated
+      // con busy=true y, al bajar busy, previous ya estaba autenticado
+      // y se saltaba la navegación (usuario veía login hasta reiniciar).
+      if (!next.isAuthenticated) return;
       if (previous?.isAuthenticated == true) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!context.mounted) return;
-        context.go('/user');
+        final role = next.session?.user.role ?? '';
+        if (role == 'admin' || role == 'moderator') {
+          context.go('/admin');
+        } else if (role == 'teacher') {
+          context.go('/teacher');
+        } else {
+          context.go('/user');
+        }
       });
     });
 

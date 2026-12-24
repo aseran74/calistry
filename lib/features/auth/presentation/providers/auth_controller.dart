@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show AuthChangeEvent;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show AuthChangeEvent, AuthState;
 import 'package:calistenia_app/core/api/api_providers.dart';
 import 'package:calistenia_app/features/auth/data/auth_storage.dart';
 import 'package:calistenia_app/features/auth/data/supabase_auth_api.dart';
@@ -25,7 +26,7 @@ class AuthController extends ChangeNotifier {
   AuthController(this._ref) {
     _authSub = _ref.read(authApiProvider).onAuthStateChange.listen(
       (data) {
-        unawaited(_onSupabaseAuthEvent(data.event));
+        unawaited(_onSupabaseAuthEvent(data));
       },
       onError: (_) {},
     );
@@ -110,18 +111,15 @@ class AuthController extends ChangeNotifier {
       final authApi = _ref.read(authApiProvider);
       final storage = _ref.read(authStorageProvider);
       final session = await authApi.signInWithGoogle();
-      if (session == null) {
-        // Web: redirect en curso. La sesión llega en reload / onAuthStateChange.
-        return;
+      // Web: redirect full-page → session=null aquí; al volver hidrata bootstrap/event.
+      // Móvil: esperamos la sesión del deep link y navegamos ya.
+      if (session != null) {
+        await _persistHydrated(authApi, storage, session);
       }
-      await _persistHydrated(authApi, storage, session);
     } catch (e) {
-      _clearSessionState();
       _setError(e.toString());
     } finally {
-      if (!kIsWeb || _session != null) {
-        _setBusy(false);
-      }
+      _setBusy(false);
     }
   }
 
@@ -185,8 +183,8 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<void> _onSupabaseAuthEvent(AuthChangeEvent event) async {
-    if (_handlingAuthEvent) return;
+  Future<void> _onSupabaseAuthEvent(AuthState data) async {
+    final event = data.event;
     if (event != AuthChangeEvent.signedIn &&
         event != AuthChangeEvent.tokenRefreshed) {
       if (event == AuthChangeEvent.signedOut && isAuthenticated) {
@@ -197,26 +195,34 @@ class AuthController extends ChangeNotifier {
     }
 
     final authApi = _ref.read(authApiProvider);
-    final clientSession = authApi.currentClientSession();
-    if (clientSession == null) return;
-    if (_session?.accessToken == clientSession.accessToken &&
-        _session?.user.role != 'authenticated' &&
-        _session?.user.role.isNotEmpty == true) {
+    final rawSession = data.session;
+    final sessionToUse = rawSession != null
+        ? authApi.sessionFromSupabase(rawSession)
+        : authApi.currentClientSession();
+
+    if (sessionToUse == null) {
+      _setBusy(false);
       return;
     }
 
+    // 1) Aplicar sesión INMEDIATAMENTE para que GoRouter/Riverpod actualicen la UI en tiempo real
+    _applySession(sessionToUse);
+    _setBusy(false);
+
+    // 2) Hidratar en segundo plano (public.users & rol) y guardar en storage
+    if (_handlingAuthEvent) return;
     _handlingAuthEvent = true;
+
     try {
       await _persistHydrated(
         authApi,
         _ref.read(authStorageProvider),
-        clientSession,
+        sessionToUse,
       );
     } catch (_) {
-      // No tumbar UI por un evento de sync; el usuario puede reintentar.
+      // Ignorar errores en background sync
     } finally {
       _handlingAuthEvent = false;
-      _setBusy(false);
     }
   }
 
@@ -225,10 +231,23 @@ class AuthController extends ChangeNotifier {
     AuthStorage storage,
     AuthSession session,
   ) async {
-    await authApi.ensureUserRecord(session);
-    final hydratedSession = await authApi.hydrateSessionRole(session);
-    await storage.saveSession(hydratedSession);
-    _applySession(hydratedSession);
+    try {
+      await authApi.ensureUserRecord(session);
+    } catch (_) {}
+
+    AuthSession finalSession = session;
+    try {
+      finalSession = await authApi.hydrateSessionRole(session);
+    } catch (_) {}
+
+    try {
+      await storage.saveSession(finalSession);
+    } catch (_) {}
+
+    if (_session?.user.role != finalSession.user.role ||
+        _session?.accessToken != finalSession.accessToken) {
+      _applySession(finalSession);
+    }
   }
 
   void _applySession(AuthSession session) {
