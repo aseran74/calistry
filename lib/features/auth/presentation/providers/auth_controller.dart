@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthChangeEvent, AuthState;
@@ -28,14 +29,28 @@ class AuthController extends ChangeNotifier {
       (data) {
         unawaited(_onSupabaseAuthEvent(data));
       },
-      onError: (_) {},
+      onError: (Object error) {
+        if (_googleTimeout != null) _finishGoogle(error.toString());
+      },
     );
+    if (!kIsWeb) {
+      _lifecycle = AppLifecycleListener(onResume: _recover);
+    }
     _bootstrap();
   }
 
   final Ref _ref;
   StreamSubscription? _authSub;
-  bool _handlingAuthEvent = false;
+  AppLifecycleListener? _lifecycle;
+  Timer? _googleTimeout;
+  int _revision = 0;
+  bool _disposed = false;
+  Future<void> _storageQueue = Future.value();
+
+  Future<void> _write(Future<void> Function() action) {
+    return _storageQueue =
+        _storageQueue.then((_) => action()).catchError((Object _) {});
+  }
 
   AuthStatus _status = AuthStatus.loading;
   AuthSession? _session;
@@ -56,6 +71,10 @@ class AuthController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _revision++;
+    _lifecycle?.dispose();
+    _googleTimeout?.cancel();
     unawaited(_authSub?.cancel());
     super.dispose();
   }
@@ -68,14 +87,13 @@ class AuthController extends ChangeNotifier {
     _setError(null);
     try {
       final authApi = _ref.read(authApiProvider);
-      final storage = _ref.read(authStorageProvider);
       final session = await authApi.signInWithEmail(
         email: email,
         password: password,
       );
-      await _persistHydrated(authApi, storage, session);
+      await _accept(session);
     } catch (e) {
-      _clearSessionState();
+      if (_disposed || isAuthenticated) return;
       _setError(e.toString());
     } finally {
       _setBusy(false);
@@ -90,14 +108,13 @@ class AuthController extends ChangeNotifier {
     _setError(null);
     try {
       final authApi = _ref.read(authApiProvider);
-      final storage = _ref.read(authStorageProvider);
       final session = await authApi.signUpWithEmail(
         email: email,
         password: password,
       );
-      await _persistHydrated(authApi, storage, session);
+      await _accept(session);
     } catch (e) {
-      _clearSessionState();
+      if (_disposed || isAuthenticated) return;
       _setError(e.toString());
     } finally {
       _setBusy(false);
@@ -105,22 +122,41 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> signInWithGoogle() async {
+    if (_busy || isAuthenticated) return;
     _setBusy(true);
     _setError(null);
+    if (!kIsWeb) {
+      // Solo libera el botón si se abandona el navegador sin callback.
+      _googleTimeout = Timer(const Duration(minutes: 2), () {
+        if (!isAuthenticated) {
+          _finishGoogle('Google no devolvió una sesión. Inténtalo de nuevo.');
+        }
+      });
+    }
     try {
-      final authApi = _ref.read(authApiProvider);
-      final storage = _ref.read(authStorageProvider);
-      final session = await authApi.signInWithGoogle();
-      // Web: redirect full-page → session=null aquí; al volver hidrata bootstrap/event.
-      // Móvil: esperamos la sesión del deep link y navegamos ya.
-      if (session != null) {
-        await _persistHydrated(authApi, storage, session);
+      await _ref.read(authApiProvider).signInWithGoogle();
+      if (_disposed || isAuthenticated) return;
+      if (kIsWeb) {
+        _setBusy(false);
+      } else {
+        _recover();
       }
     } catch (e) {
-      _setError(e.toString());
-    } finally {
-      _setBusy(false);
+      if (!_disposed && !isAuthenticated) _finishGoogle(e.toString());
     }
+  }
+
+  void _recover() {
+    if (_disposed || isAuthenticated) return;
+    final session = _ref.read(authApiProvider).currentClientSession();
+    if (session != null) unawaited(_accept(session));
+  }
+
+  void _finishGoogle(String? error) {
+    _googleTimeout?.cancel();
+    _googleTimeout = null;
+    _errorMessage = error;
+    _setBusy(false);
   }
 
   Future<void> logout() async {
@@ -133,13 +169,17 @@ class AuthController extends ChangeNotifier {
     } catch (_) {
       // Si falla el logout remoto, igualmente limpiamos la sesión local.
     } finally {
-      await _ref.read(authStorageProvider).clear();
-      _clearSessionState();
+      if (!_disposed && _session != null) {
+        final storage = _ref.read(authStorageProvider);
+        _clearSessionState();
+        await _write(storage.clear);
+      }
       _setBusy(false);
     }
   }
 
   Future<void> _bootstrap() async {
+    final start = _revision;
     _setBusy(true);
     _setError(null);
     try {
@@ -149,12 +189,14 @@ class AuthController extends ChangeNotifier {
       // 1) Sesión ya en el cliente Supabase (OAuth web / recoverSession).
       final clientSession = authApi.currentClientSession();
       if (clientSession != null) {
-        await _persistHydrated(authApi, storage, clientSession);
+        await Future<void>.value();
+        if (start == _revision) await _accept(clientSession);
         return;
       }
 
       // 2) Sesión propia en AuthStorage → validar / refresh.
       final storedSession = await storage.readSession();
+      if (start != _revision) return;
       if (storedSession == null || storedSession.refreshToken.isEmpty) {
         _clearSessionState();
         return;
@@ -168,86 +210,79 @@ class AuthController extends ChangeNotifier {
           refreshToken: storedSession.refreshToken,
           user: currentUser,
         );
-        await _persistHydrated(authApi, storage, session);
+        if (start == _revision) await _accept(session);
       } catch (_) {
+        if (start != _revision) return;
         final refreshed =
             await authApi.refreshSession(storedSession.refreshToken);
-        await _persistHydrated(authApi, storage, refreshed);
+        if (start == _revision) await _accept(refreshed);
       }
     } catch (e) {
-      await _ref.read(authStorageProvider).clear();
+      if (start != _revision) return;
+      final storage = _ref.read(authStorageProvider);
       _clearSessionState();
       _setError(e.toString());
+      await _write(storage.clear);
     } finally {
-      _setBusy(false);
+      if (_googleTimeout == null) _setBusy(false);
     }
   }
 
   Future<void> _onSupabaseAuthEvent(AuthState data) async {
+    if (_disposed) return;
     final event = data.event;
+    if (event == AuthChangeEvent.signedOut) {
+      final storage = _ref.read(authStorageProvider);
+      _clearSessionState();
+      _finishGoogle(null);
+      await _write(storage.clear);
+      return;
+    }
     if (event != AuthChangeEvent.signedIn &&
+        event != AuthChangeEvent.initialSession &&
         event != AuthChangeEvent.tokenRefreshed) {
-      if (event == AuthChangeEvent.signedOut && isAuthenticated) {
-        await _ref.read(authStorageProvider).clear();
-        _clearSessionState();
-      }
       return;
     }
+    final api = _ref.read(authApiProvider);
+    final session =
+        api.sessionFromSupabase(data.session) ?? api.currentClientSession();
+    if (session != null) await _accept(session);
+  }
 
-    final authApi = _ref.read(authApiProvider);
-    final rawSession = data.session;
-    final sessionToUse = rawSession != null
-        ? authApi.sessionFromSupabase(rawSession)
-        : authApi.currentClientSession();
-
-    if (sessionToUse == null) {
-      _setBusy(false);
-      return;
-    }
-
-    // 1) Aplicar sesión INMEDIATAMENTE para que GoRouter/Riverpod actualicen la UI en tiempo real
-    _applySession(sessionToUse);
-    _setBusy(false);
-
-    // 2) Hidratar en segundo plano (public.users & rol) y guardar en storage
-    if (_handlingAuthEvent) return;
-    _handlingAuthEvent = true;
-
-    try {
-      await _persistHydrated(
-        authApi,
-        _ref.read(authStorageProvider),
-        sessionToUse,
-      );
-    } catch (_) {
-      // Ignorar errores en background sync
-    } finally {
-      _handlingAuthEvent = false;
-    }
+  Future<void> _accept(AuthSession session) async {
+    if (_disposed || _session?.accessToken == session.accessToken) return;
+    final revision = ++_revision;
+    final api = _ref.read(authApiProvider);
+    final storage = _ref.read(authStorageProvider);
+    _googleTimeout?.cancel();
+    _googleTimeout = null;
+    _errorMessage = null;
+    _busy = false;
+    _applySession(session);
+    await _persistHydrated(api, storage, session, revision);
   }
 
   Future<void> _persistHydrated(
     SupabaseAuthApi authApi,
     AuthStorage storage,
     AuthSession session,
+    int revision,
   ) async {
     try {
       await authApi.ensureUserRecord(session);
     } catch (_) {}
 
+    if (revision != _revision) return;
     AuthSession finalSession = session;
     try {
       finalSession = await authApi.hydrateSessionRole(session);
     } catch (_) {}
 
-    try {
-      await storage.saveSession(finalSession);
-    } catch (_) {}
-
-    if (_session?.user.role != finalSession.user.role ||
-        _session?.accessToken != finalSession.accessToken) {
+    if (revision != _revision) return;
+    if (_session?.user.role != finalSession.user.role) {
       _applySession(finalSession);
     }
+    await _write(() => storage.saveSession(finalSession));
   }
 
   void _applySession(AuthSession session) {
@@ -258,6 +293,7 @@ class AuthController extends ChangeNotifier {
   }
 
   void _clearSessionState() {
+    _revision++;
     _session = null;
     _status = AuthStatus.unauthenticated;
     _ref.read(accessTokenProvider.notifier).state = null;
@@ -270,6 +306,7 @@ class AuthController extends ChangeNotifier {
   }
 
   void _setBusy(bool value) {
+    if (_disposed || _busy == value) return;
     _busy = value;
     notifyListeners();
   }

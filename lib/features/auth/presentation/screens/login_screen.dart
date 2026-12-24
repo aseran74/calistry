@@ -1,3 +1,4 @@
+import 'package:calistenia_app/core/theme/theme.dart';
 import 'package:calistenia_app/core/widgets/calistry_mark.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -75,8 +76,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         _appVersionLine = 'Versión ${info.version} (${info.buildNumber})';
       });
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _appVersionLine = 'Versión 1.8.5 (15)');
+      // Si la plataforma no responde, omitimos la versión.
+      return;
     }
   }
 
@@ -131,25 +132,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
-    ref.listen(authControllerProvider, (previous, next) {
-      // No exigir !busy: tras Google OAuth a veces llega authenticated
-      // con busy=true y, al bajar busy, previous ya estaba autenticado
-      // y se saltaba la navegación (usuario veía login hasta reiniciar).
-      if (!next.isAuthenticated) return;
-      if (previous?.isAuthenticated == true) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!context.mounted) return;
-        final role = next.session?.user.role ?? '';
-        if (role == 'admin' || role == 'moderator') {
-          context.go('/admin');
-        } else if (role == 'teacher') {
-          context.go('/teacher');
-        } else {
-          context.go('/user');
-        }
-      });
-    });
-
     final theme = Theme.of(context);
     final size = MediaQuery.sizeOf(context);
     final width = size.width;
@@ -327,9 +309,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
       const SizedBox(height: 22),
       Text(_isSignUp ? 'Crea tu cuenta' : 'Inicia sesión',
           style: theme.textTheme.headlineMedium?.copyWith(
-              fontFamily: "Gilroy",
+              fontFamily: AppTheme.heroFont,
               fontSize: isDesktop ? 40 : 32,
-              fontWeight: FontWeight.w900,
+              fontWeight: AppTheme.heroWeight,
               letterSpacing: -.8,
               color: Colors.white)),
       const SizedBox(height: 8),
@@ -565,10 +547,11 @@ class _BrandPanel extends StatelessWidget {
                         style: TextStyle(color: Color(0xFF36F59A)))
                   ]),
                   style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                      fontFamily: "Gilroy",
+                      fontFamily: AppTheme.heroFont,
                       fontSize: 58,
-                      height: 1,
-                      fontWeight: FontWeight.w900,
+                      letterSpacing: kIsWeb ? -1.7 : null,
+                      height: kIsWeb ? 1.08 : 1,
+                      fontWeight: AppTheme.heroWeight,
                       color: Colors.white))))
     ]);
   }

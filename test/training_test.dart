@@ -110,21 +110,23 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('1/4'), findsOneWidget);
       if (capture && width > 1000) {
+        final landingKey = GlobalKey();
         await tester.pumpWidget(MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: AppTheme.dark,
-            home: RepaintBoundary(key: key, child: const LandingScreen())));
+            home: RepaintBoundary(
+                key: landingKey, child: const LandingScreen())));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
         await tester.runAsync(() async {
           for (final file in ['training.png', 'strength.jpg', 'movement.jpg']) {
-            await precacheImage(
-                AssetImage('assets/branding/$file'), key.currentContext!);
+            await precacheImage(AssetImage('assets/branding/$file'),
+                landingKey.currentContext!);
           }
         });
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
-        await screenshot(tester, key, 'landing');
+        await screenshot(tester, landingKey, 'landing');
       }
     });
   }

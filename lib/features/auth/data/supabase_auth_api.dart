@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthUser;
 import 'package:calistenia_app/core/config/api_config.dart';
@@ -65,77 +63,20 @@ class SupabaseAuthApi {
     }
   }
 
-  /// Abre el flujo OAuth de Google (PKCE).
-  ///
-  /// - **Web**: navega en la misma pestaña; la sesión llega tras el redirect.
-  /// - **Móvil**: abre el navegador, espera deep link + sesión (o timeout).
-  Future<AuthSession?> signInWithGoogle() async {
+  /// El único consumidor del resultado OAuth es AuthController.
+  Future<void> signInWithGoogle() async {
     try {
-      if (kIsWeb) {
-        final launched = await _auth.signInWithOAuth(
-          OAuthProvider.google,
-          redirectTo: _redirectUri,
-          authScreenLaunchMode: LaunchMode.platformDefault,
-        );
-        if (!launched) {
-          throw Exception('No se pudo abrir el login con Google.');
-        }
-        return null;
-      }
-
-      final sessionFuture = _waitForSignedInSession(
-        timeout: const Duration(minutes: 2),
-      );
-
       final launched = await _auth.signInWithOAuth(
         OAuthProvider.google,
         redirectTo: _redirectUri,
-        authScreenLaunchMode: LaunchMode.externalApplication,
+        authScreenLaunchMode:
+            kIsWeb ? LaunchMode.platformDefault : LaunchMode.externalApplication,
       );
       if (!launched) {
         throw Exception('No se pudo abrir el login con Google.');
       }
-
-      return await sessionFuture;
     } on AuthException catch (e) {
       throw Exception(e.message);
-    } on TimeoutException {
-      // Por si el deep link ya dejó sesión en el cliente.
-      final existing = currentClientSession();
-      if (existing != null) return existing;
-      throw Exception(
-        'Google OAuth no devolvió sesión a tiempo. '
-        'Comprueba Redirect URLs (com.alvaro.calisteniaapp://auth-callback) '
-        'y el provider Google en Supabase.',
-      );
-    }
-  }
-
-  Future<AuthSession> _waitForSignedInSession({
-    required Duration timeout,
-  }) async {
-    final existing = _auth.currentSession;
-    if (existing != null) {
-      return _sessionFromSupabase(existing);
-    }
-
-    final completer = Completer<AuthSession>();
-    late final StreamSubscription<AuthState> sub;
-    sub = _auth.onAuthStateChange.listen((data) {
-      if (completer.isCompleted) return;
-      if (data.event == AuthChangeEvent.signedIn && data.session != null) {
-        try {
-          completer.complete(_sessionFromSupabase(data.session));
-        } catch (e, st) {
-          completer.completeError(e, st);
-        }
-      }
-    });
-
-    try {
-      return await completer.future.timeout(timeout);
-    } finally {
-      await sub.cancel();
     }
   }
 

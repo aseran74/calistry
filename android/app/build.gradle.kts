@@ -37,11 +37,13 @@ android {
 
     // 2. CONFIGURAR LA FIRMA DE RELEASE (CARGA DESDE KEY.PROPERTIES)
     signingConfigs {
-        create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String?
-            keyPassword = keystoreProperties["keyPassword"] as String?
-            storeFile = keystoreProperties["storeFile"]?.let { file(it as String) }
-            storePassword = keystoreProperties["storePassword"] as String?
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                keyAlias = keystoreProperties["keyAlias"] as String?
+                keyPassword = keystoreProperties["keyPassword"] as String?
+                storeFile = keystoreProperties["storeFile"]?.let { file(it as String) }
+                storePassword = keystoreProperties["storePassword"] as String?
+            }
         }
     }
 
@@ -57,7 +59,11 @@ android {
     buildTypes {
         getByName("release") {
             // 3. USAR LA FIRMA DE RELEASE OFICIAL PARA LA TIENDA
-            signingConfig = signingConfigs.getByName("release")
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
+            }
 
             // R8: reduce tamaño, mejora rendimiento (recomendación Play Console)
             isMinifyEnabled = true

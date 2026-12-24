@@ -1,8 +1,14 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 class AppTheme {
   AppTheme._();
-  static const List<String> _interFallback = <String>[
+
+  static const _bodyFont = kIsWeb ? 'Manrope' : 'Inter';
+  static const heroFont = kIsWeb ? 'Space Grotesk' : 'Gilroy';
+  static const heroWeight = kIsWeb ? FontWeight.w600 : FontWeight.w900;
+
+  static const List<String> _fallback = <String>[
     'Inter',
     'SF Pro Text',
     'Segoe UI',
@@ -57,83 +63,83 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: colorScheme,
-      fontFamily: 'Inter',
-      fontFamilyFallback: _interFallback,
+      fontFamily: _bodyFont,
+      fontFamilyFallback: _fallback,
       scaffoldBackgroundColor: background,
       canvasColor: background,
       splashFactory: InkSparkle.splashFactory,
       visualDensity: VisualDensity.standard,
     );
 
-    final interTextTheme = base.textTheme.apply(
-      fontFamily: 'Inter',
-      fontFamilyFallback: _interFallback,
+    final baseText = base.textTheme.apply(
+      fontFamily: _bodyFont,
+      fontFamilyFallback: _fallback,
     );
 
-    final textTheme = interTextTheme.copyWith(
-      displayLarge: interTextTheme.displayLarge?.copyWith(
+    final textTheme = baseText.copyWith(
+      displayLarge: baseText.displayLarge?.copyWith(
         fontFamily: 'Space Grotesk',
-        fontWeight: FontWeight.w800,
+        fontWeight: kIsWeb ? FontWeight.w700 : FontWeight.w800,
         letterSpacing: -1.2,
         color: colorScheme.onSurface,
       ),
-      displayMedium: interTextTheme.displayMedium?.copyWith(
+      displayMedium: baseText.displayMedium?.copyWith(
         fontFamily: 'Space Grotesk',
-        fontWeight: FontWeight.w800,
+        fontWeight: kIsWeb ? FontWeight.w700 : FontWeight.w800,
         letterSpacing: -0.8,
         color: colorScheme.onSurface,
       ),
-      displaySmall: interTextTheme.displaySmall?.copyWith(
+      displaySmall: baseText.displaySmall?.copyWith(
         fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w700,
         letterSpacing: -0.4,
         color: colorScheme.onSurface,
       ),
-      headlineLarge: interTextTheme.headlineLarge?.copyWith(
+      headlineLarge: baseText.headlineLarge?.copyWith(
         fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      headlineMedium: interTextTheme.headlineMedium?.copyWith(
+      headlineMedium: baseText.headlineMedium?.copyWith(
         fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      headlineSmall: interTextTheme.headlineSmall?.copyWith(
+      headlineSmall: baseText.headlineSmall?.copyWith(
         fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      titleLarge: interTextTheme.titleLarge?.copyWith(
+      titleLarge: baseText.titleLarge?.copyWith(
         fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w700,
         color: colorScheme.onSurface,
       ),
-      titleMedium: interTextTheme.titleMedium?.copyWith(
+      titleMedium: baseText.titleMedium?.copyWith(
         fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w600,
         color: colorScheme.onSurface,
       ),
-      titleSmall: interTextTheme.titleSmall?.copyWith(
+      titleSmall: baseText.titleSmall?.copyWith(
         fontFamily: 'Space Grotesk',
         fontWeight: FontWeight.w600,
         color: colorScheme.onSurface,
       ),
-      bodyLarge: interTextTheme.bodyLarge?.copyWith(
-        height: 1.45,
+      bodyLarge: baseText.bodyLarge?.copyWith(
+        height: kIsWeb ? 1.55 : 1.45,
         color: colorScheme.onSurface,
       ),
-      bodyMedium: interTextTheme.bodyMedium?.copyWith(
-        height: 1.45,
+      bodyMedium: baseText.bodyMedium?.copyWith(
+        height: kIsWeb ? 1.55 : 1.45,
         color: colorScheme.onSurface,
       ),
-      bodySmall: interTextTheme.bodySmall?.copyWith(
+      bodySmall: baseText.bodySmall?.copyWith(
         height: 1.4,
         color: colorScheme.onSurfaceVariant,
       ),
-      labelLarge: interTextTheme.labelLarge?.copyWith(
+      labelLarge: baseText.labelLarge?.copyWith(
         fontWeight: FontWeight.w700,
-        letterSpacing: 0.2,
+        letterSpacing: kIsWeb ? 0 : 0.2,
       ),
     );
 
@@ -144,8 +150,8 @@ class AppTheme {
     return base.copyWith(
       textTheme: textTheme,
       primaryTextTheme: base.primaryTextTheme.apply(
-        fontFamily: 'Inter',
-        fontFamilyFallback: _interFallback,
+        fontFamily: _bodyFont,
+        fontFamilyFallback: _fallback,
       ),
       focusColor: colorScheme.primary.withValues(alpha: 0.22),
       hoverColor: colorScheme.primary.withValues(alpha: 0.08),

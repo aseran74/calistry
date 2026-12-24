@@ -1,10 +1,5 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'auth_fakes.dart';
+import 'package:calistenia_app/features/auth/presentation/providers/auth_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,9 +7,16 @@ import 'package:calistenia_app/app.dart';
 
 void main() {
   testWidgets('La app monta el router principal', (WidgetTester tester) async {
+    final api = Api();
+    final store = Store()..read.complete(null);
+    addTearDown(api.events.close);
     await tester.pumpWidget(
-      const ProviderScope(
-        child: CalisteniaApp(),
+      ProviderScope(
+        overrides: [
+          authApiProvider.overrideWithValue(api),
+          authStorageProvider.overrideWithValue(store),
+        ],
+        child: const CalisteniaApp(),
       ),
     );
 

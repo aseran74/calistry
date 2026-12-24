@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:calistenia_app/core/theme/theme.dart';
 import 'package:calistenia_app/core/widgets/calistry_mark.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -27,10 +29,11 @@ TextStyle _landingDisplay(BuildContext context, double fontSize) {
   final base = Theme.of(context).textTheme.displaySmall ?? const TextStyle();
   return base.copyWith(
     fontSize: fontSize,
-    fontFamily: "Gilroy",
-    fontWeight: FontWeight.w900,
+    fontFamily: AppTheme.heroFont,
+    fontWeight: AppTheme.heroWeight,
     color: Colors.white,
-    height: 1.05,
+    letterSpacing: kIsWeb ? -fontSize * .035 : null,
+    height: kIsWeb ? 1.1 : 1.05,
   );
 }
 
@@ -96,13 +99,14 @@ class _LandingScreenState extends State<LandingScreen> {
                           const SizedBox(height: 14),
                           Text('Planifica tu semana.\nRegistra cada serie.',
                               style: _landingDisplay(
-                                  context, (width * .035).clamp(30, 58))),
+                                  context, kIsWeb ? (width * .038).clamp(30, 64) : (width * .035).clamp(30, 58))),
                           const SizedBox(height: 14),
                           Text(
                               'Crea rutinas de calistenia y consulta tus marcas para decidir cómo avanzar en la próxima sesión.',
                               style: _landingStyle(context,
-                                  fontSize: 16,
-                                  height: 1.5,
+                                  fontSize: kIsWeb && width >= 1200 ? 18 : 16,
+                                  fontWeight: kIsWeb ? FontWeight.w400 : FontWeight.w500,
+                                  height: 1.55,
                                   color: Colors.white70))
                         ])))
           else
@@ -167,7 +171,7 @@ class _Kicker extends StatelessWidget {
       style: TextStyle(
           color: LandingScreen._accent,
           fontSize: 12,
-          letterSpacing: 3,
+          letterSpacing: kIsWeb ? 1.8 : 3,
           fontWeight: FontWeight.w800));
 }
 
